@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Reports - MemberSync{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <h2><i class="fas fa-chart-bar"></i> Reports</h2>
+        
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Member Statistics</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if member_stats %}
+                        <p><strong>Total Members:</strong> {{ member_stats.total }}</p>
+                        <p><strong>Active Members:</strong> {{ member_stats.active }}</p>
+                        <p><strong>Expired Members:</strong> {{ member_stats.expired }}</p>
+                        {% else %}
+                        <p>No member data available.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5>Payment Statistics</h5>
+                    </div>
+                    <div class="card-body">
+                        {% if payment_stats %}
+                        <p><strong>Total Payments:</strong> {{ payment_stats.total_payments }}</p>
+                        <p><strong>Total Amount:</strong> {{ currency_symbol }}{{ "%.2f"|format(payment_stats.total_amount) }}</p>
+                        <p><strong>Average Payment:</strong> {{ currency_symbol }}{{ "%.2f"|format(payment_stats.avg_amount) }}</p>
+                        {% else %}
+                        <p>No payment data available.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

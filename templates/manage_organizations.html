@@ -1,0 +1,312 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Organizations - MemberSync{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-12">
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-building"></i> Manage Organizations</h2>
+            <a href="{{ url_for('create_organization') }}" class="btn btn-gradient">
+                <i class="fas fa-plus"></i> Add Organization
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card">
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-hover">
+                        <thead class="table-dark">
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Industry</th>
+                                <th>Status</th>
+                                <th>Users</th>
+                                <th>Members</th>
+                                <th>Locations</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for org in organizations %}
+                            <tr>
+                                <td>{{ org.id }}</td>
+                                <td>
+                                    <strong>{{ org.name }}</strong>
+                                    {% if org.is_active %}
+                                        <span class="badge bg-success ms-2">Active</span>
+                                    {% else %}
+                                        <span class="badge bg-secondary ms-2">Inactive</span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="text-muted" title="{{ org.industry or 'N/A' }}">
+                                        {{ (org.industry or 'N/A')[:50] }}{% if org.industry and org.industry|length > 50 %}...{% endif %}
+                                    </span>
+                                </td>
+                                <td>
+                                    {% if org.is_active %}
+                                        <span class="badge bg-success">
+                                            <i class="fas fa-check-circle"></i> Active
+                                        </span>
+                                    {% else %}
+                                        <span class="badge bg-secondary">
+                                            <i class="fas fa-pause-circle"></i> Inactive
+                                        </span>
+                                    {% endif %}
+                                </td>
+                                <td>
+                                    <span class="badge bg-primary">
+                                        <i class="fas fa-users"></i> {{ org.user_count }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-info">
+                                        <i class="fas fa-id-card"></i> {{ org.member_count }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <span class="badge bg-warning">
+                                        <i class="fas fa-map-marker-alt"></i> {{ org.location_count }}
+                                    </span>
+                                </td>
+                                <td>
+                                    <small class="text-muted">
+                                        {{ org.created_at if org.created_at else 'N/A' }}
+                                    </small>
+                                </td>
+                                <td>
+                                    <div class="btn-group" role="group">
+                                        <a href="{{ url_for('view_organization', org_id=org.id) }}" 
+                                           class="btn btn-sm btn-outline-primary" 
+                                           title="View Details">
+                                            <i class="fas fa-eye"></i>
+                                        </a>
+                                        
+                                        <a href="{{ url_for('edit_organization', org_id=org.id) }}" 
+                                           class="btn btn-sm btn-outline-secondary" 
+                                           title="Edit">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                        
+                                        {% if session.get('is_global_superadmin') %}
+                                        <a href="{{ url_for('switch_organization', org_id=org.id) }}" 
+                                           class="btn btn-sm btn-outline-success" 
+                                           title="Switch To">
+                                            <i class="fas fa-exchange-alt"></i>
+                                        </a>
+                                        {% endif %}
+                                        
+                                        {% if session.get('is_global_superadmin') %}
+                                            {% if org.is_active %}
+                                            <!-- Deactivate Button -->
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-warning" 
+                                                    onclick="confirmDeactivate({{ org.id }}, '{{ org.name|e }}')"
+                                                    title="Deactivate">
+                                                <i class="fas fa-pause"></i>
+                                            </button>
+                                            {% else %}
+                                            <!-- Activate Button -->
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-success" 
+                                                    onclick="confirmActivate({{ org.id }}, '{{ org.name|e }}')"
+                                                    title="Activate">
+                                                <i class="fas fa-play"></i>
+                                            </button>
+                                            {% endif %}
+                                            
+                                            <!-- Delete Button -->
+                                            <button type="button" 
+                                                    class="btn btn-sm btn-outline-danger" 
+                                                    onclick="confirmDelete({{ org.id }}, '{{ org.name|e }}')"
+                                                    title="Delete">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="9" class="text-center text-muted py-4">
+                                    <i class="fas fa-building fa-3x mb-3"></i>
+                                    <p>No organizations found.</p>
+                                    <a href="{{ url_for('create_organization') }}" class="btn btn-gradient">
+                                        <i class="fas fa-plus"></i> Create First Organization
+                                    </a>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Summary Cards -->
+{% if organizations %}
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card bg-primary text-white">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="card-title">Total Organizations</h5>
+                        <h3 class="mb-0">{{ organizations|length }}</h3>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-building fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="card-title">Active Organizations</h5>
+                        <h3 class="mb-0">{{ organizations|selectattr('is_active')|list|length }}</h3>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-check-circle fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="card-title">Total Users</h5>
+                        <h3 class="mb-0">{{ organizations|sum(attribute='user_count') }}</h3>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-users fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <div class="row align-items-center">
+                    <div class="col">
+                        <h5 class="card-title">Total Members</h5>
+                        <h3 class="mb-0">{{ organizations|sum(attribute='member_count') }}</h3>
+                    </div>
+                    <div class="col-auto">
+                        <i class="fas fa-id-card fa-2x"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteModalLabel">Confirm Delete</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to delete the organization "<strong id="orgName"></strong>"?</p>
+                <p class="text-danger"><i class="fas fa-exclamation-triangle"></i> This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deleteForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-danger">
+                        <i class="fas fa-trash"></i> Delete
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activate Confirmation Modal -->
+<div class="modal fade" id="activateModal" tabindex="-1" aria-labelledby="activateModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="activateModalLabel">Confirm Activation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to activate the organization "<strong id="activateOrgName"></strong>"?</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="activateForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-success">
+                        <i class="fas fa-play"></i> Activate
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Deactivate Confirmation Modal -->
+<div class="modal fade" id="deactivateModal" tabindex="-1" aria-labelledby="deactivateModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deactivateModalLabel">Confirm Deactivation</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>Are you sure you want to deactivate the organization "<strong id="deactivateOrgName"></strong>"?</p>
+                <p class="text-warning"><i class="fas fa-exclamation-triangle"></i> Users won't be able to access this organization while it's inactive.</p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <form id="deactivateForm" method="POST" style="display: inline;">
+                    <button type="submit" class="btn btn-warning">
+                        <i class="fas fa-pause"></i> Deactivate
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function confirmDelete(orgId, orgName) {
+    document.getElementById('orgName').textContent = orgName;
+    document.getElementById('deleteForm').action = '/organization/' + orgId + '/delete';
+    new bootstrap.Modal(document.getElementById('deleteModal')).show();
+}
+
+function confirmActivate(orgId, orgName) {
+    document.getElementById('activateOrgName').textContent = orgName;
+    document.getElementById('activateForm').action = '/organization/' + orgId + '/activate';
+    new bootstrap.Modal(document.getElementById('activateModal')).show();
+}
+
+function confirmDeactivate(orgId, orgName) {
+    document.getElementById('deactivateOrgName').textContent = orgName;
+    document.getElementById('deactivateForm').action = '/organization/' + orgId + '/deactivate';
+    new bootstrap.Modal(document.getElementById('deactivateModal')).show();
+}
+</script>
+
+{% endblock %}

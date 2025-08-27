@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}MemberSync{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    
+    <style>
+        .expiring-soon {
+            background: linear-gradient(45deg, #ff9a9e 0%, #fecfef 100%);
+            border-left: 5px solid #dc3545;
+        }
+        .expired {
+            background: linear-gradient(45deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+        }
+        .navbar-brand {
+            font-weight: bold;
+        }
+        .card {
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            border: none;
+        }
+        .btn-gradient {
+            background: linear-gradient(45deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            color: white;
+        }
+        .btn-gradient:hover {
+            background: linear-gradient(45deg, #764ba2 0%, #667eea 100%);
+            color: white;
+        }
+
+        /* Language switcher styles */
+        .language-switcher {
+            position: relative;
+            display: inline-block;
+        }
+        
+        .language-dropdown {
+            display: none;
+            position: absolute;
+            background-color: white;
+            min-width: 160px;
+            box-shadow: 0px 8px 16px rgba(0,0,0,0.2);
+            z-index: 1000;
+            right: 0;
+            top: 100%;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        
+        .language-dropdown a {
+            color: #333;
+            padding: 8px 12px;
+            text-decoration: none;
+            display: block;
+            font-size: 14px;
+        }
+        
+        .language-dropdown a:hover {
+            background-color: #f1f1f1;
+        }
+        
+        .language-switcher:hover .language-dropdown {
+            display: block;
+        }
+        
+        .current-language {
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            padding: 4px 8px;
+            cursor: pointer;
+        }
+        
+        .flag-icon {
+            width: 16px;
+            height: 12px;
+            margin-right: 6px;
+            border-radius: 2px;
+        }
+
+        /* Organization info styles */
+        .org-info {
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            padding: 4px 8px;
+            font-size: 0.875rem;
+            color: rgba(255,255,255,0.9);
+        }
+        
+        .org-separator {
+            color: rgba(255,255,255,0.5);
+            margin: 0 8px;
+        }
+
+        /* Check-in specific styles */
+        .checkin-indicator {
+            position: relative;
+        }
+        
+        .checkin-indicator .badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            background: #28a745;
+            border: 2px solid white;
+            border-radius: 50%;
+            width: 18px;
+            height: 18px;
+            padding: 0;
+            font-size: 10px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* QR Scanner styles */
+        .qr-scanner-container {
+            position: relative;
+            max-width: 400px;
+            margin: 0 auto;
+        }
+        
+        .scan-overlay {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            border: 3px solid #007bff;
+            border-radius: 12px;
+            width: 200px;
+            height: 200px;
+            opacity: 0.8;
+            pointer-events: none;
+        }
+
+        /* Additional styles for organization management */
+        .table-responsive {
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        
+        .table th {
+            border-top: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.875rem;
+            letter-spacing: 0.5px;
+        }
+        
+        .btn-group .btn {
+            border-radius: 0;
+        }
+        
+        .btn-group .btn:first-child {
+            border-top-left-radius: 4px;
+            border-bottom-left-radius: 4px;
+        }
+        
+        .btn-group .btn:last-child {
+            border-top-right-radius: 4px;
+            border-bottom-right-radius: 4px;
+        }
+        
+        .modal-content {
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+        
+        .modal-header {
+            border-bottom: 1px solid #dee2e6;
+            background-color: #f8f9fa;
+        }
+        
+        .badge {
+            font-size: 0.75em;
+        }
+        
+        .card-header {
+            background-color: #f8f9fa;
+            border-bottom: 1px solid #dee2e6;
+            font-weight: 600;
+        }
+        
+        .list-group-item {
+            border: none;
+            padding: 0.75rem 0;
+        }
+        
+        .list-group-item:not(:last-child) {
+            border-bottom: 1px solid #dee2e6;
+        }
+        
+        /* Responsive improvements */
+        @media (max-width: 768px) {
+            .org-info {
+                display: none;
+            }
+            
+            .navbar-nav {
+                margin-top: 1rem;
+            }
+            
+            .language-switcher {
+                margin-bottom: 0.5rem;
+            }
+            
+            .btn-group {
+                display: flex;
+                flex-direction: column;
+            }
+            
+            .btn-group .btn {
+                border-radius: 4px !important;
+                margin-bottom: 2px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark bg-primary">
+        <div class="container">
+            <a class="navbar-brand" href="/"><i class="fas fa-users"></i> MemberSync</a>
+            
+            <!-- Mobile toggle button -->
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            
+            <!-- Organization Info Display -->
+            {% if session.organization_name %}
+            <div class="org-info me-auto ms-3 d-none d-md-block">
+                <i class="fas fa-building"></i> {{ session.organization_name }}
+            </div>
+            {% endif %}
+            
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto">
+                    <!-- Language Switcher -->
+                    <div class="nav-item language-switcher me-3">
+                        <div class="current-language nav-link">
+                            <span id="current-flag">🌐</span>
+                            {{ LANGUAGES[CURRENT_LANGUAGE] if LANGUAGES and CURRENT_LANGUAGE else 'English' }}
+                            <i class="fas fa-chevron-down ms-1"></i>
+                        </div>
+                        <div class="language-dropdown">
+                            {% if LANGUAGES %}
+                                {% for code, name in LANGUAGES.items() %}
+                                    <a href="{{ url_for('set_language', language=code) }}" 
+                                       class="lang-option" 
+                                       data-lang="{{ code }}"
+                                       {% if code == CURRENT_LANGUAGE %}style="background-color: #e9ecef;"{% endif %}>
+                                        {{ name }}
+                                    </a>
+                                {% endfor %}
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Navigation items -->
+                    {% if session.admin %}
+                        <a class="nav-link" href="{{ url_for('dashboard') }}"><i class="fas fa-tachometer-alt"></i> Dashboard</a>
+                        <a class="nav-link" href="{{ url_for('register') }}"><i class="fas fa-user-plus"></i> Register</a>
+                        <a class="nav-link" href="{{ url_for('members') }}"><i class="fas fa-users"></i> Members</a>
+                        
+                        <!-- Check-in Dropdown -->
+                        <div class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle checkin-indicator" href="#" id="checkinDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-qrcode"></i> Check-in
+                                <span class="badge" id="checkin-count-badge"></span>
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="checkinDropdown">
+                                <li><a class="dropdown-item" href="{{ url_for('checkin_dashboard') }}">
+                                    <i class="fas fa-tachometer-alt text-primary"></i> Dashboard
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('checkin_scan') }}">
+                                    <i class="fas fa-camera text-success"></i> Scan QR Code
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('checkin_reports') }}">
+                                    <i class="fas fa-chart-bar text-info"></i> Reports & Analytics
+                                </a></li>
+                                {% if session.is_superadmin %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('checkin_settings') }}">
+                                    <i class="fas fa-cog text-secondary"></i> Check-in Settings
+                                </a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                        
+                        <!-- Organization Management - Only for Global Admins -->
+                        {% if session.is_global_superadmin %}
+                            <a class="nav-link" href="{{ url_for('manage_organizations') }}"><i class="fas fa-building"></i> Organizations</a>
+                        {% endif %}
+                        
+                        <a class="nav-link" href="{{ url_for('notifications') }}"><i class="fas fa-bell"></i> Notifications</a>
+                        
+                        <!-- Settings Dropdown -->
+                        <div class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="settingsDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="fas fa-cog"></i> Settings
+                            </a>
+                            <ul class="dropdown-menu" aria-labelledby="settingsDropdown">
+                                <li><a class="dropdown-item" href="{{ url_for('admin_settings') }}">
+                                    <i class="fas fa-sliders-h text-primary"></i> General Settings
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('manage_discounts') }}">
+                                    <i class="fas fa-tags text-success"></i> Discounts
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('communication_center') }}">
+                                    <i class="fas fa-envelope text-info"></i> Communications
+                                </a></li>
+                                {% if session.is_superadmin %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('checkin_settings') }}">
+                                    <i class="fas fa-qrcode text-warning"></i> Check-in Settings
+                                </a></li>
+                                {% endif %}
+                            </ul>
+                        </div>
+                        
+                        <a class="nav-link" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt"></i> Logout</a>
+                    {% else %}
+                        <a class="nav-link" href="{{ url_for('login') }}"><i class="fas fa-sign-in-alt"></i> Login</a>
+                        <a class="nav-link" href="{{ url_for('signup') }}"><i class="fas fa-user-plus"></i> Sign Up</a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Organization info banner below navbar for mobile -->
+    {% if session.organization_name %}
+    <div class="bg-light border-bottom py-2 d-md-none">
+        <div class="container">
+            <div class="text-center">
+                <small class="text-muted">
+                    <i class="fas fa-building"></i> {{ session.organization_name }}
+                </small>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Optional: Organization info banner below navbar -->
+    {% if session.organization_name and session.organization_description %}
+    <div class="bg-light border-bottom py-2">
+        <div class="container">
+            <div class="row align-items-center">
+                <div class="col">
+                    <small class="text-muted">
+                        <i class="fas fa-info-circle"></i> {{ session.organization_description }}
+                    </small>
+                </div>
+                {% if session.organization_id %}
+                <div class="col-auto">
+                    <small class="text-muted">ID: {{ session.organization_id }}</small>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="container mt-4">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'danger' if category == 'danger' else 'success' if category == 'success' else 'warning' if category == 'warning' else 'info' }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        {% block content %}{% endblock %}
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-light border-top mt-5 py-4">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="d-flex align-items-center">
+                        <i class="fas fa-users text-primary me-2"></i>
+                        <span class="fw-bold">MemberSync</span>
+                        <span class="text-muted ms-2">Professional Membership Management</span>
+                    </div>
+                    <small class="text-muted mt-2 d-block">
+                        Streamline your membership operations with advanced check-in, analytics, and communication tools.
+                    </small>
+                </div>
+                <div class="col-md-6 text-md-end mt-3 mt-md-0">
+                    {% if session.admin %}
+                        <div class="d-flex justify-content-md-end align-items-center">
+                            <small class="text-muted me-3">
+                                <i class="fas fa-clock"></i> 
+                                Last updated: <span id="current-time"></span>
+                            </small>
+                            <small class="badge bg-success rounded-pill" id="footer-checkin-status" style="display: none;">
+                                <i class="fas fa-users"></i> <span id="footer-checkin-count">0</span> checked in
+                            </small>
+                        </div>
+                    {% endif %}
+                    <div class="mt-2">
+                        <small class="text-muted">
+                            © 2024 MemberSync. All rights reserved.
+                        </small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', function() {
+        // Language flags
+        const languageFlags = {
+            'en': '🇺🇸',
+            'fr': '🇫🇷', 
+            'es': '🇪🇸'
+        };
+        
+        const currentLang = '{{ CURRENT_LANGUAGE }}';
+        const currentFlag = document.getElementById('current-flag');
+        if (currentFlag && languageFlags[currentLang]) {
+            currentFlag.textContent = languageFlags[currentLang];
+        }
+        
+        const langOptions = document.querySelectorAll('.lang-option');
+        langOptions.forEach(option => {
+            const lang = option.getAttribute('data-lang');
+            if (languageFlags[lang]) {
+                option.innerHTML = languageFlags[lang] + ' ' + option.innerHTML;
+            }
+        });
+
+        // Update current time in footer
+        function updateTime() {
+            const now = new Date();
+            const timeElement = document.getElementById('current-time');
+            if (timeElement) {
+                timeElement.textContent = now.toLocaleTimeString();
+            }
+        }
+        
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // Check-in status updater
+        function updateCheckinStatus() {
+            {% if session.admin %}
+            fetch('/checkin/status', {
+                method: 'GET',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Update navbar indicator
+                    const indicator = document.getElementById('checkin-count-badge');
+                    if (indicator) {
+                        if (data.active_count > 0) {
+                            indicator.textContent = data.active_count;
+                            indicator.style.display = 'flex';
+                        } else {
+                            indicator.style.display = 'none';
+                        }
+                    }
+                    
+                    // Update footer status
+                    const footerStatus = document.getElementById('footer-checkin-status');
+                    const footerCount = document.getElementById('footer-checkin-count');
+                    if (footerStatus && footerCount) {
+                        if (data.active_count > 0) {
+                            footerCount.textContent = data.active_count;
+                            footerStatus.style.display = 'inline-block';
+                        } else {
+                            footerStatus.style.display = 'none';
+                        }
+                    }
+                }
+            })
+            .catch(error => console.log('Check-in status update failed:', error));
+            {% endif %}
+        }
+
+        // Update check-in status every 30 seconds
+        updateCheckinStatus();
+        setInterval(updateCheckinStatus, 30000);
+
+        // Initialize tooltips
+        var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+        var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+            return new bootstrap.Tooltip(tooltipTriggerEl);
+        });
+
+        // Auto-hide alerts after 5 seconds
+        const alerts = document.querySelectorAll('.alert:not(.alert-permanent)');
+        alerts.forEach(alert => {
+            if (!alert.classList.contains('alert-permanent')) {
+                setTimeout(() => {
+                    try {
+                        const bsAlert = new bootstrap.Alert(alert);
+                        bsAlert.close();
+                    } catch (e) {
+                        alert.remove();
+                    }
+                }, 5000);
+            }
+        });
+
+        // Keyboard shortcuts for power users
+        document.addEventListener('keydown', function(e) {
+            // Only trigger if not typing in an input field
+            if (e.target.tagName.toLowerCase() === 'input' || e.target.tagName.toLowerCase() === 'textarea') {
+                return;
+            }
+
+            // Ctrl + Shift + S = Quick scan
+            if (e.ctrlKey && e.shiftKey && e.key === 'S') {
+                e.preventDefault();
+                window.location.href = '/checkin/scan';
+            }
+            
+            // Ctrl + Shift + D = Dashboard
+            if (e.ctrlKey && e.shiftKey && e.key === 'D') {
+                e.preventDefault();
+                window.location.href = '/dashboard';
+            }
+            
+            // Ctrl + Shift + C = Check-in dashboard
+            if (e.ctrlKey && e.shiftKey && e.key === 'C') {
+                e.preventDefault();
+                window.location.href = '/checkin';
+            }
+        });
+
+        // Add smooth scrolling for anchor links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                const target = document.querySelector(this.getAttribute('href'));
+                if (target) {
+                    target.scrollIntoView({
+                        behavior: 'smooth',
+                        block: 'start'
+                    });
+                }
+            });
+        });
+    });
+
+    // Global utility functions
+    window.MemberSync = {
+        // Show notification
+        showNotification: function(type, message, duration = 5000) {
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type} alert-dismissible fade show position-fixed`;
+            alertDiv.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
+            alertDiv.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+            
+            document.body.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.remove();
+                }
+            }, duration);
+        },
+
+        // Format currency
+        formatCurrency: function(amount) {
+            const symbol = '{{ currency_symbol|default("$") }}';
+            return `${symbol}${parseFloat(amount).toFixed(2)}`;
+        },
+
+        // Format date
+        formatDate: function(dateString) {
+            return new Date(dateString).toLocaleDateString();
+        },
+
+        // Format time
+        formatTime: function(dateString) {
+            return new Date(dateString).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        },
+
+        // Validate phone number
+        validatePhone: function(phone) {
+            return /^[\+]?[\d\s\-\(\)]+$/.test(phone);
+        },
+
+        // Validate email
+        validateEmail: function(email) {
+            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+        }
+    };
+    </script>
+
+    <!-- Additional page-specific scripts -->
+    {% block scripts %}{% endblock %}
+</body>
+</html>
