@@ -408,9 +408,9 @@
     <div class="watermark">MEMBER</div>
     
     <div class="card-content">
-        {% set primary_color = org and org.card_primary_color ? org.card_primary_color : '#667eea' %}
-        {% set secondary_color = org and org.card_secondary_color ? org.card_secondary_color : '#764ba2' %}
-        {% set company_name = org and org.card_company_name ? org.card_company_name : 'MemberSync' %}
+        {% set primary_color = org.card_primary_color if org and org.card_primary_color else '#667eea' %}
+        {% set secondary_color = org.card_secondary_color if org and org.card_secondary_color else '#764ba2' %}
+        {% set company_name = org.card_company_name if org and org.card_company_name else 'MemberSync' %}
         
         <div class="card-header" style="background: linear-gradient(135deg, {{ primary_color }} 0%, {{ secondary_color }} 100%);">
             <div class="card-logo">
@@ -420,33 +420,40 @@
             <p class="card-subtitle">Membership Card</p>
         </div>
 
-        <div class="card-body">
+                <div class="card-body">
+            <!-- Member Photo -->
             <div class="member-photo">
                 <i class="fas fa-user"></i>
             </div>
             
+            <!-- Member Name and ID -->
             <div class="member-name">{{ member.name if member.name else member[1] }}</div>
             <div class="member-id">ID: {{ member.membership_id if member.membership_id else member[0] }}</div>
 
+            <!-- Membership Type -->
             <div class="info-row">
                 <div class="info-label">
                     <i class="fas fa-crown"></i>
                     <span>Membership</span>
                 </div>
-                <div class="info-value">{{ member.membership_type if member.membership_type else member[4] }}</div>
+                <div class="info-value">
+                    {{ member.membership_type if member.membership_type else member[4] }}
+                </div>
             </div>
 
+            <!-- Member Since -->
             <div class="info-row">
                 <div class="info-label">
-                    <div class="info-item">
-                <span class="info-label">Member Since</span>
-                <span class="info-value">
+                    <i class="fas fa-calendar-alt"></i>
+                    <span>Member Since</span>
+                </div>
+                <div class="info-value">
                     {% if member.join_date %}
                         {{ member.join_date.strftime('%b %Y') }}
                     {% else %}
                         N/A
                     {% endif %}
-                </span>
+                </div>
             </div>
 
             <!-- Email and Phone - only shown digitally, hidden in print -->

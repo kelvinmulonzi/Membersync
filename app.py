@@ -223,11 +223,25 @@ def add_photo_column_to_members():
 def init_db():
     """Initialize database with proper connection handling and organization_id support"""
     try:
+        db_exists = os.path.exists(DATABASE)
+        
         with sqlite3.connect(DATABASE, timeout=20.0) as conn:
             conn.execute('PRAGMA journal_mode=WAL;')
             conn.execute('PRAGMA foreign_keys=ON;')
             cursor = conn.cursor()
-
+            
+            # Check if this is an existing database with data
+            if db_exists:
+                cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
+                tables = [row[0] for row in cursor.fetchall()]
+                
+                if 'members' in tables and 'organizations' in tables and 'users' in tables:
+                    # Check if we have data in members table
+                    cursor.execute("SELECT COUNT(*) FROM members")
+                    member_count = cursor.fetchone()[0]
+                    if member_count > 0:
+                        print(f"ℹ️  Found existing database with {member_count} members. Preserving data...")
+            
             # ORGANIZATIONS (top-level entities)
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS organizations (
@@ -401,13 +415,13 @@ def init_db():
                 )
             ''')
 
-            # Create Global Admin Organization (ID = 1)
+            # Create Global Admin Organization (ID = 1) if it doesn't exist
             cursor.execute('''
-                INSERT OR REPLACE INTO organizations (id, name, industry)
+                INSERT OR IGNORE INTO organizations (id, name, industry)
                 VALUES (1, 'Global System Administration', 'System Management')
             ''')
 
-            # Create Global Superadmin User
+            # Create Global Superadmin User if it doesn't exist
             cursor.execute('''
                 SELECT id FROM users
                 WHERE username = ? AND organization_id = 1
@@ -435,8 +449,6 @@ def init_db():
 
             conn.commit()
             print("✅ Database initialized successfully with superadmin support")
-
-        
             # Password reset tokens table
             cursor.execute('''
                 CREATE TABLE IF NOT EXISTS password_reset_tokens (
@@ -447,9 +459,12 @@ def init_db():
                     expires_at TEXT NOT NULL,
                     used INTEGER DEFAULT 0,
                     created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE )
+                    FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                )
             ''')
-
+            
+            conn.commit()
+            print("✅ Password reset tokens table initialized")
             # Create index for faster token lookups
             cursor.execute('''
                 CREATE INDEX IF NOT EXISTS idx_password_reset_token ON password_reset_tokens(token)
