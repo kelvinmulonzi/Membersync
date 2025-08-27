@@ -480,23 +480,7 @@
             </div>
             {% endif %}
 
-            <div class="info-row">
-                <div class="info-label">
-                    <i class="fas fa-shield-alt"></i>
-                    <span>Status</span>
-                </div>
-                <div class="info-value">
-                    <span class="status-badge {% if expiry_status == 'active' %}status-active{% elif expiry_status == 'warning' %}status-warning{% else %}status-expired{% endif %}">
-                        {% if expiry_status == 'expired' %}
-                            Expired
-                        {% elif expiry_status == 'warning' %}
-                            Expiring Soon
-                        {% else %}
-                            Active
-                        {% endif %}
-                    </span>
-                </div>
-            </div>
+
         </div>
 
         <div class="qr-section">
