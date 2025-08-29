@@ -423,7 +423,13 @@
                 <div class="card-body">
             <!-- Member Photo -->
             <div class="member-photo">
-                <i class="fas fa-user"></i>
+                {% if member.photo_filename %}
+                    <img src="{{ url_for('member_photo', membership_id=member.membership_id if member.membership_id else member[0]) }}" 
+                         alt="{{ member.name if member.name else member[1] }}"
+                         style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">
+                {% else %}
+                    <i class="fas fa-user"></i>
+                {% endif %}
             </div>
             
             <!-- Member Name and ID -->

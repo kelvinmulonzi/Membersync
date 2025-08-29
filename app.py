@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for, Response, session, flash, g
+from flask import Flask, render_template, request, redirect, url_for, Response, session, flash, g, send_file, jsonify
 from werkzeug.security import generate_password_hash, check_password_hash
 import sqlite3
 import os
@@ -34,7 +34,8 @@ from PIL import Image, ImageDraw, ImageFont
 
 load_dotenv()  # Load from .env file
 
-UPLOAD_FOLDER = 'static/uploads/photos'
+# Photos are stored directly in static/uploads/
+UPLOAD_FOLDER = 'static/uploads'
 ALLOWED_EXTENSIONS = {'png', 'jpg', 'jpeg', 'gif'}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
 
@@ -1419,10 +1420,11 @@ def signup():
         password = request.form.get('password', '')
         org_name = request.form.get('org_name', '').strip()
         industry = request.form.get('industry', '').strip()
+        location = request.form.get('location', '').strip()
         
         # Validation
         errors = []
-        if not all([username, email, password, org_name]):
+        if not all([username, email, password, org_name, location]):
             errors.append('All fields except industry are required')
         if len(username) < 3:
             errors.append('Username must be at least 3 characters long')
@@ -1458,8 +1460,8 @@ def signup():
             
             if not org:
                 cursor.execute(
-                    'INSERT INTO organizations (name, industry, status) VALUES (?, ?, ?)',
-                    (org_name, industry, 'active')
+                    'INSERT INTO organizations (name, industry, location, status) VALUES (?, ?, ?, ?)',
+                    (org_name, industry, location, 'active')
                 )
                 org_id = cursor.lastrowid
             else:
@@ -2672,39 +2674,62 @@ def debug_permissions():
 ######################################################################################################################
 
 @app.route('/member_photo/<membership_id>')
-@require_login  # Add authentication
+@require_login
 def member_photo(membership_id):
-    """Serve member photo with proper validation"""
+    """Serve member photo with proper validation and detailed logging"""
     try:
+        print(f"\n🔍 Attempting to serve photo for member: {membership_id}")
         db = get_db()
         cursor = db.cursor()
         
-        # Get photo filename from database with org validation
+        # Get organization ID from session
         org_id = session.get('organization_id')
+        print(f"🔑 Session org_id: {org_id}")
+        
+        # Verify access to member
         if not can_access_organization_member(membership_id, org_id):
+            print(f"❌ Access denied for member {membership_id} in org {org_id}")
             abort(404)
-            
+        
+        # Query for member's photo filename
         cursor.execute('''
             SELECT photo_filename FROM members 
             WHERE membership_id = ? AND organization_id = ?
         ''', (membership_id, org_id))
         
         result = cursor.fetchone()
+        print(f"📋 Database query result: {result}")
         
-        if result and result[0]:  # Photo filename exists
-            filepath = os.path.join(UPLOAD_FOLDER, result[0])
+        if result and result[0]:  # If we have a photo filename
+            filename = result[0]
+            filepath = os.path.join(UPLOAD_FOLDER, filename)
+            abs_filepath = os.path.abspath(filepath)
+            print(f"📂 Looking for photo at: {abs_filepath}")
+            
             if os.path.exists(filepath):
+                print(f"✅ Found photo file, sending...")
                 return send_file(filepath, mimetype='image/jpeg')
+            else:
+                print(f"❌ Photo file not found at: {abs_filepath}")
+        else:
+            print(f"ℹ️  No photo_filename found in database for member {membership_id}")
         
-        # Return default avatar
+        # Fall back to default avatar
         default_path = 'static/images/default-avatar.png'
+        abs_default_path = os.path.abspath(default_path)
+        print(f"🔄 Falling back to default avatar at: {abs_default_path}")
+        
         if os.path.exists(default_path):
+            print("✅ Found default avatar, sending...")
             return send_file(default_path, mimetype='image/png')
         else:
+            print(f"❌ Default avatar not found at: {abs_default_path}")
             abort(404)
             
     except Exception as e:
-        print(f"Error serving photo: {e}")
+        import traceback
+        print(f"🔥 Error in member_photo route: {str(e)}")
+        traceback.print_exc()
         abort(404)
 
 
@@ -3319,18 +3344,102 @@ def manage_organizations():
         flash(f"Error loading organizations: {e}", "danger")
         return render_template('manage_organizations.html', organizations=[])
 
+@app.route('/update_org_location/<int:org_id>', methods=['POST'])
+@require_login
+def update_org_location(org_id):
+    """Update organization location (debug endpoint)"""
+    if not request.is_json:
+        return jsonify({'error': 'Content-Type must be application/json'}), 400
+    
+    data = request.get_json()
+    location = data.get('location')
+    
+    if not location:
+        return jsonify({'error': 'Location is required'}), 400
+    
+    db = get_db()
+    cursor = db.cursor()
+    
+    try:
+        cursor.execute('''
+            UPDATE organizations 
+            SET location = ? 
+            WHERE id = ?
+        ''', (location, org_id))
+        db.commit()
+        
+        return jsonify({
+            'success': True,
+            'message': f'Updated location for organization {org_id} to: {location}'
+        })
+    except Exception as e:
+        db.rollback()
+        return jsonify({'error': str(e)}), 500
+
+@app.route('/debug_org_data/<int:org_id>')
+@require_login
+def debug_org_data(org_id):
+    """Debug endpoint to check organization data and schema"""
+    db = get_db()
+    cursor = db.cursor()
+    
+    # Check if location column exists
+    cursor.execute("PRAGMA table_info(organizations)")
+    columns = [col[1] for col in cursor.fetchall()]
+    
+    # Get organization data
+    cursor.execute('SELECT * FROM organizations WHERE id = ?', (org_id,))
+    org_data = cursor.fetchone()
+    
+    # Get column names
+    cursor.execute('PRAGMA table_info(organizations)')
+    col_names = [col[1] for col in cursor.fetchall()]
+    
+    # Combine column names with data
+    org_dict = dict(zip(col_names, org_data)) if org_data else {}
+    
+    return jsonify({
+        'has_location_column': 'location' in columns,
+        'organization_data': org_dict,
+        'all_columns': columns
+    })
+
 @app.route('/create_organization', methods=['GET', 'POST'])
 @require_global_superadmin
 def create_organization():
     if request.method == 'POST':
-        name = request.form['name']
-        industry = request.form.get('industry', '')
+        name = request.form.get('name', '').strip()
+        industry = request.form.get('industry', '').strip()
+        location = request.form.get('location', '').strip()
+        
+        if not name:
+            flash('Organization name is required', 'error')
+            return render_template('create_organization.html', 
+                                name=name, 
+                                industry=industry,
+                                location=location)
+        
         db = get_db()
         cursor = db.cursor()
-        cursor.execute("INSERT INTO organizations (name, industry) VALUES (?, ?)", (name, industry))
-        db.commit()
-        flash("Organization created.", "success")
-        return redirect(url_for('manage_organizations'))
+        try:
+            cursor.execute("""
+                INSERT INTO organizations (name, industry, location, status, created_at) 
+                VALUES (?, ?, ?, 'active', CURRENT_TIMESTAMP)
+            """, (name, industry, location))
+            db.commit()
+            flash("Organization created successfully!", "success")
+            return redirect(url_for('manage_organizations'))
+        except sqlite3.IntegrityError as e:
+            db.rollback()
+            if 'UNIQUE constraint failed: organizations.name' in str(e):
+                flash('An organization with this name already exists', 'error')
+            else:
+                flash('Error creating organization. Please try again.', 'error')
+            return render_template('create_organization.html', 
+                                name=name, 
+                                industry=industry,
+                                location=location)
+        
     return render_template('create_organization.html')
 
 @app.route('/switch_organization/<int:org_id>')
@@ -3377,7 +3486,7 @@ def view_organization(org_id):
     
     try:
         cursor.execute('''
-            SELECT o.id, o.name, o.industry, o.created_at, o.status,
+            SELECT o.id, o.name, o.industry, o.location, o.created_at, o.status,
                    COUNT(DISTINCT u.id) as user_count,
                    COUNT(DISTINCT m.id) as member_count,
                    COUNT(DISTINCT l.id) as location_count
@@ -3386,7 +3495,7 @@ def view_organization(org_id):
             LEFT JOIN members m ON o.id = m.organization_id
             LEFT JOIN locations l ON o.id = l.organization_id
             WHERE o.id = ?
-            GROUP BY o.id, o.name, o.industry, o.created_at, o.status
+            GROUP BY o.id, o.name, o.industry, o.location, o.created_at, o.status
         ''', (org_id,))
         
         org_data = cursor.fetchone()
@@ -3399,11 +3508,12 @@ def view_organization(org_id):
             'id': org_data[0],
             'name': org_data[1],
             'industry': org_data[2],
-            'created_at': org_data[3],
-            'status': org_data[4],
-            'user_count': org_data[5],
-            'member_count': org_data[6],
-            'location_count': org_data[7]
+            'location': org_data[3],
+            'created_at': org_data[4],
+            'status': org_data[5],
+            'user_count': org_data[6],
+            'member_count': org_data[7],
+            'location_count': org_data[8]
         }
         
         # Get recent data
@@ -3484,6 +3594,7 @@ def edit_organization(org_id):
     if request.method == 'POST':
         name = request.form.get('name', '').strip()
         industry = request.form.get('industry', '').strip()
+        location = request.form.get('location', '').strip()
         
         if not name:
             flash('Organization name is required.', 'error')
@@ -3495,9 +3606,9 @@ def edit_organization(org_id):
                 else:
                     cursor.execute('''
                         UPDATE organizations 
-                        SET name = ?, industry = ?
+                        SET name = ?, industry = ?, location = ?
                         WHERE id = ?
-                    ''', (name, industry, org_id))
+                    ''', (name, industry, location, org_id))
                     
                     db.commit()
                     flash('Organization updated successfully!', 'success')
@@ -5297,6 +5408,51 @@ def test_db_connection():
 # Add this function to your app.py file and call it before app.run()
 
 def fix_database_schema():
+    """Fix missing columns in the database"""
+    try:
+        db = get_db()
+        cursor = db.cursor()
+        
+        # Check if organizations table exists
+        cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='organizations'")
+        if cursor.fetchone():
+            # Add location column to organizations table if it doesn't exist
+            try:
+                cursor.execute('ALTER TABLE organizations ADD COLUMN location TEXT')
+                print("✅ Added 'location' column to organizations table")
+            except sqlite3.OperationalError as e:
+                if "duplicate column" not in str(e):
+                    raise
+                print("ℹ️ 'location' column already exists in organizations table")
+                
+        db.commit()
+        return True
+    except Exception as e:
+        print(f"❌ Error fixing database schema: {e}")
+        db.rollback()
+        return False
+
+@app.route('/fix_org_location')
+def fix_org_location():
+    """Manually add location column to organizations table if it doesn't exist"""
+    try:
+        with sqlite3.connect(DATABASE, timeout=20.0) as conn:
+            cursor = conn.cursor()
+            # Check if location column exists
+            cursor.execute("PRAGMA table_info(organizations)")
+            columns = [column[1] for column in cursor.fetchall()]
+            
+            if 'location' not in columns:
+                print("Adding 'location' column to organizations table...")
+                cursor.execute('ALTER TABLE organizations ADD COLUMN location TEXT')
+                conn.commit()
+                return "Successfully added 'location' column to organizations table"
+            else:
+                return "'location' column already exists in organizations table"
+    except Exception as e:
+        return f"Error: {str(e)}"
+
+def fix_database_schema():
     """Fix missing columns in existing database"""
     try:
         with sqlite3.connect(DATABASE, timeout=20.0) as conn:
@@ -5304,31 +5460,33 @@ def fix_database_schema():
             
             print("🔧 Checking and fixing database schema...")
             
-            # Check if organizations table exists
+            # First check if any tables exist at all
+            cursor.execute("SELECT name FROM sqlite_master WHERE type='table'")
+            existing_tables = [row[0] for row in cursor.fetchall()]
+            
+            if not existing_tables:
+                print("ℹ️  No tables found. Will run full initialization...")
+                return True  # Let init_db() handle everything
+            
+            print(f"Found existing tables: {existing_tables}")
+            
+            # Check and add missing columns to organizations table
             cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='organizations'")
-            if not cursor.fetchone():
-                print("Creating organizations table...")
-                cursor.execute('''
-                    CREATE TABLE organizations (
-                        id INTEGER PRIMARY KEY AUTOINCREMENT,
-                        name TEXT UNIQUE NOT NULL,
-                        industry TEXT,
-                        status TEXT DEFAULT 'active',
-                        created_at TEXT DEFAULT CURRENT_TIMESTAMP
-                    )
-                ''')
+            if cursor.fetchone():
+                cursor.execute("PRAGMA table_info(organizations)")
+                org_columns = [column[1] for column in cursor.fetchall()]
+                
+                if 'status' not in org_columns:
+                    print("Adding 'status' column to organizations table...")
+                    cursor.execute('ALTER TABLE organizations ADD COLUMN status TEXT DEFAULT "active"')
+                
+                if 'location' not in org_columns:
+                    print("Adding 'location' column to organizations table...")
+                    cursor.execute('ALTER TABLE organizations ADD COLUMN location TEXT')
             
-            # Check and add missing columns to organizations
-            cursor.execute("PRAGMA table_info(organizations)")
-            org_columns = [column[1] for column in cursor.fetchall()]
-            
-            if 'status' not in org_columns:
-                print("Adding 'status' column to organizations table...")
-                cursor.execute('ALTER TABLE organizations ADD COLUMN status TEXT DEFAULT "active"')
-            
-            if 'created_at' not in org_columns:
-                print("Adding 'created_at' column to organizations table...")
-                cursor.execute('ALTER TABLE organizations ADD COLUMN created_at TEXT DEFAULT CURRENT_TIMESTAMP')
+                if 'created_at' not in org_columns:
+                    print("Adding 'created_at' column to organizations table...")
+                    cursor.execute('ALTER TABLE organizations ADD COLUMN created_at TEXT DEFAULT CURRENT_TIMESTAMP')
             
             # Check and add missing columns to users table
             cursor.execute("SELECT name FROM sqlite_master WHERE type='table' AND name='users'")
@@ -5458,41 +5616,6 @@ def fix_database_schema():
             existing_tables = [row[0] for row in cursor.fetchall()]
             
             if not existing_tables:
-                print("ℹ️  No tables found. Will run full initialization...")
-                return True  # Let init_db() handle everything
-            
-            print(f"Found existing tables: {existing_tables}")
-            
-            # Only fix organizations table if it exists
-            if 'organizations' in existing_tables:
-                cursor.execute("PRAGMA table_info(organizations)")
-                org_columns = [column[1] for column in cursor.fetchall()]
-                
-                if 'status' not in org_columns:
-                    print("Adding 'status' column to organizations table...")
-                    cursor.execute('ALTER TABLE organizations ADD COLUMN status TEXT DEFAULT "active"')
-                
-                if 'created_at' not in org_columns:
-                    print("Adding 'created_at' column to organizations table...")
-                    cursor.execute('ALTER TABLE organizations ADD COLUMN created_at TEXT DEFAULT CURRENT_TIMESTAMP')
-            
-            # Only fix users table if it exists
-            if 'users' in existing_tables:
-                cursor.execute("PRAGMA table_info(users)")
-                user_columns = [column[1] for column in cursor.fetchall()]
-                
-                if 'is_global_superadmin' not in user_columns:
-                    print("Adding 'is_global_superadmin' column to users table...")
-                    cursor.execute('ALTER TABLE users ADD COLUMN is_global_superadmin INTEGER DEFAULT 0')
-                
-                if 'is_superadmin' not in user_columns:
-                    print("Adding 'is_superadmin' column to users table...")
-                    cursor.execute('ALTER TABLE users ADD COLUMN is_superadmin INTEGER DEFAULT 0')
-                
-                if 'is_admin' not in user_columns:
-                    print("Adding 'is_admin' column to users table...")
-                    cursor.execute('ALTER TABLE users ADD COLUMN is_admin INTEGER DEFAULT 0')
-                
                 # Update existing global admin if it exists
                 cursor.execute('SELECT id FROM users WHERE username = ?', ('globaladmin',))
                 if cursor.fetchone():

@@ -64,6 +64,20 @@
                     </div>
 
                     <div class="mb-3">
+                        <label for="location" class="form-label">Location</label>
+                        <input type="text" 
+                               class="form-control" 
+                               id="location" 
+                               name="location" 
+                               value="{{ organization.location or '' }}"
+                               placeholder="e.g., City, Country"
+                               required>
+                        <div class="form-text">
+                            The physical location of your organization.
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label">Organization ID</label>
                         <input type="text" 
                                class="form-control" 

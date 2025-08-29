@@ -123,6 +123,10 @@
                         <td>{{ organization.industry or 'Not specified' }}</td>
                     </tr>
                     <tr>
+                        <td><strong>Location:</strong></td>
+                        <td>{{ organization.location or 'Not specified' }}</td>
+                    </tr>
+                    <tr>
                         <td><strong>Created:</strong></td>
                         <td>{{ organization.created_at[:10] if organization.created_at else 'N/A' }}</td>
                     </tr>
