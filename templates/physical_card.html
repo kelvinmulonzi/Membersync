@@ -531,6 +531,45 @@
             page-break-inside: avoid;
         }
 
+        /* Theme Selector */
+        .theme-selector {
+            display: flex;
+            gap: 8px;
+            margin: 10px 0 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+            padding: 8px 0;
+            background: #f8f9fa;
+            border-radius: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .theme-option {
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid #fff;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+            transition: all 0.2s ease;
+        }
+        
+        .theme-option:hover {
+            transform: scale(1.1);
+        }
+        
+        .theme-option.active {
+            border-color: #333;
+            transform: scale(1.1);
+        }
+        
+        /* Theme colors */
+        .theme-blue { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #3d6cb9 100%); }
+        .theme-green { background: linear-gradient(135deg, #0f9b0f 0%, #0c7b0c 50%, #0a5c0a 100%); }
+        .theme-purple { background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); }
+        .theme-red { background: linear-gradient(135deg, #c31432 0%, #240b36 100%); }
+        .theme-gold { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); }
+        
         /* Enhanced Preview Scale - Reduced for realistic size */
         .preview-scale {
             transform: scale(1.2);
@@ -593,6 +632,13 @@
     <div class="controls no-print">
         <h4>🎴 Physical Card Studio</h4>
         <p>Professional membership cards • ISO standard size</p>
+        <div class="theme-selector">
+            <div class="theme-option theme-blue active" data-theme="blue"></div>
+            <div class="theme-option theme-green" data-theme="green"></div>
+            <div class="theme-option theme-purple" data-theme="purple"></div>
+            <div class="theme-option theme-red" data-theme="red"></div>
+            <div class="theme-option theme-gold" data-theme="gold"></div>
+        </div>
         
         <div style="margin-bottom: 15px;">
             <strong>Member:</strong> {{ member.name if member.name else member[1] }}<br>
@@ -656,22 +702,9 @@
                     <!-- Footer Section -->
                     <div class="card-footer">
                         <div class="dates-info">
-                            <div class="date-label">Member Since</div>
-                            <div class="date-value">
-                                {% if member.created_at %}
-                                    {{ member.created_at[:7] if member.created_at else 'N/A' }}
-                                {% else %}
-                                    {{ member[7][:7] if member[7] else 'N/A' }}
-                                {% endif %}
-                            </div>
-                            <div class="date-label" style="margin-top: 0.5mm;">Expires</div>
-                            <div class="date-value">
-                                {% if member.expiration_date %}
-                                    {{ member.expiration_date[:7] if member.expiration_date else 'N/A' }}
-                                {% else %}
-                                    {{ member[5][:7] if member[5] else 'N/A' }}
-                                {% endif %}
-                            </div>
+                            <div class="date-label">Member ID</div>
+                            <div class="date-value">{{ member[0] }}</div>
+                        </div>
                         </div>
                         
                         <div class="status-indicator 
@@ -1034,10 +1067,46 @@
             });
         }
 
+        // Theme switching functionality
+        function initThemeSwitcher() {
+            const themeOptions = document.querySelectorAll('.theme-option');
+            const cardFronts = document.querySelectorAll('.card-front');
+            
+            themeOptions.forEach(option => {
+                option.addEventListener('click', function() {
+                    // Update active state
+                    themeOptions.forEach(opt => opt.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Get theme class
+                    const theme = this.dataset.theme;
+                    
+                    // Update all card fronts with new theme
+                    cardFronts.forEach(card => {
+                        // Remove all theme classes
+                        card.className = card.className.split(' ').filter(cls => !cls.startsWith('theme-')).join(' ');
+                        // Add selected theme class
+                        card.classList.add('theme-' + theme);
+                    });
+                    
+                    // Save to local storage
+                    localStorage.setItem('cardTheme', theme);
+                });
+            });
+            
+            // Load saved theme
+            const savedTheme = localStorage.getItem('cardTheme') || 'blue';
+            const themeToSelect = document.querySelector(`.theme-option[data-theme="${savedTheme}"]`);
+            if (themeToSelect) {
+                themeToSelect.click();
+            }
+        }
+
         // Initialize all functions when DOM is loaded
         document.addEventListener('DOMContentLoaded', function() {
             updateCardStatus();
             initCardEffects();
+            initThemeSwitcher();
             handleQRCodeError();
             optimizeForPrint();
             
