@@ -112,28 +112,39 @@ def can_access_organization(target_org_id):
     return False
 
 def can_access_member(membership_id):
-    """Check if current user can access a specific member"""
+    """Check if current user can access a specific member
+    
+    Access is granted if:
+    1. User is a global superadmin or admin, OR
+    2. User is in the same organization as the member
+    """
     try:
         db = get_db()
         cursor = db.cursor()
         
         # Get member's organization
-        cursor.execute("SELECT organization_id FROM members WHERE membership_id = ?", (membership_id,))
+        cursor.execute("""
+            SELECT m.organization_id, o.status as org_status 
+            FROM members m
+            LEFT JOIN organizations o ON m.organization_id = o.id
+            WHERE m.membership_id = ?
+        """, (membership_id,))
+        
         row = cursor.fetchone()
         
         if not row:
-            return False
+            return False  # Member not found
         
         member_org_id = row[0] if isinstance(row, tuple) else row['organization_id']
         
-        # Global superadmin can access any member
-        if is_global_superadmin():
+        # Global superadmin and admins can access any member
+        if is_global_superadmin() or session.get('is_admin'):
             return True
-        
-        # Organization admin/superadmin can access members in their organization
-        if (is_org_superadmin() or session.get('is_admin')) and get_user_organization_id() == member_org_id:
+            
+        # Organization users can access any member in their organization
+        if get_user_organization_id() == member_org_id:
             return True
-        
+            
         return False
         
     except Exception as e:
@@ -2192,14 +2203,6 @@ def member_profile(membership_id):
 
         if not member:
             flash("Member not found.", "danger")
-            return redirect(url_for('members'))
-
-        # Get organization ID from member record
-        org_id = member[9] if isinstance(member, tuple) else member['organization_id']
-
-        # Double-check organization access
-        if not can_access_organization(org_id):
-            flash("Access denied to this member's organization.", "danger")
             return redirect(url_for('members'))
 
         # Calculate membership expiration details safely
