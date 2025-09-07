@@ -1,0 +1,134 @@
+nohup: ignoring input
+ * Serving Flask app 'app.py'
+ * Debug mode: on
+[31m[1mWARNING: This is a development server. Do not use it in a production deployment. Use a production WSGI server instead.[0m
+ * Running on http://127.0.0.1:5001
+[33mPress CTRL+C to quit[0m
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 721-076-587
+127.0.0.1 - - [07/Sep/2025 18:05:23] "GET /checkin HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:05:23] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:05:34] "POST /checkin/process HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:05:53] "GET /checkin/status HTTP/1.1" 200 -
+ * Detected change in '/home/kelvinmutuku/membersync/Membersync/app.py', reloading
+
+=== CHECK-IN REQUEST ===
+Form data: {'membership_id': 'MBR-0004', 'service_type': 'Meeting', 'notes': '', 'action': 'checkin'}
+Processing checkin for membership_id: MBR-0004
+Organization ID from session: 1
+
+Members in organization 1:
+- ID: 28, Membership ID: SAMPLE-001, Name: Sample Member
+- ID: 32, Membership ID: MBR-0002, Name: kelvin mutuku
+- ID: 33, Membership ID: MBR-0003, Name: kelvin mutuku
+- ID: 35, Membership ID: MBR-0005, Name: wamae
+- ID: 36, Membership ID: MBR-0006, Name: Kama
+- ID: 38, Membership ID: MBR-0007, Name: marco
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 721-076-587
+127.0.0.1 - - [07/Sep/2025 18:06:22] "GET /members HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:22] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:24] "GET /card/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:24] "GET /member_photo/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:24] "GET /static/qr_codes/MBR-0004.png HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:24] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:28] "GET /physical_card/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:28] "[36mGET /static/qr_codes/MBR-0004.png HTTP/1.1[0m" 304 -
+127.0.0.1 - - [07/Sep/2025 18:06:28] "[33mGET /sw.js HTTP/1.1[0m" 404 -
+127.0.0.1 - - [07/Sep/2025 18:06:43] "GET /checkin HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:43] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:45] "GET /checkin/scan HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:06:45] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:03] "GET /checkin/member_status/Mbr-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:11] "GET /checkin/member_status/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:15] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:17] "GET /members HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:17] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:35] "GET /checkin HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:35] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:37] "GET /checkin/scan HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:37] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:44] "GET /checkin/member_status/MBR-0003 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:07:44] "GET /member_photo/MBR-0003 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:08:07] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:08:37] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:09:07] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:09:37] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:10:07] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:10:37] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:11:07] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:11:37] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:12:07] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:12:16] "GET /checkin/scan HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:12:16] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:12:31] "GET /checkin/member_status/MBR-0003 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:12:31] "[36mGET /member_photo/MBR-0003 HTTP/1.1[0m" 304 -
+127.0.0.1 - - [07/Sep/2025 18:12:46] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:12:46] "GET /register HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:12:46] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:12:48] "GET /members HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:12:48] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:13] "GET /member/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:13] "[36mGET /member_photo/MBR-0004 HTTP/1.1[0m" 304 -
+127.0.0.1 - - [07/Sep/2025 18:13:13] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:18] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:20] "GET /checkin HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:20] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:24] "GET /checkin/scan HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:24] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:28] "GET /checkin/member_status/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:32] "GET /checkin/member_status/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:42] "GET /checkin/member_status/MBR-0003 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:42] "[36mGET /member_photo/MBR-0003 HTTP/1.1[0m" 304 -
+127.0.0.1 - - [07/Sep/2025 18:13:54] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:54] "GET /checkin/member_status/MBR-0001 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:13:56] "GET /checkin/member_status/MBR-0001 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:14:00] "GET /checkin/member_status/MBR-0002 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:14:00] "GET /member_photo/MBR-0002 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:14:08] "GET /checkin/member_status/MBR-0002 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:14:14] "GET /checkin/member_status/MBR-0002 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:14:24] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:14:54] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:15:24] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:15:54] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:16:24] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:16:52] "GET /checkin/scan HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:16:52] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:17:00] "GET /checkin/member_status/MBR-0003 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:17:00] "[36mGET /member_photo/MBR-0003 HTTP/1.1[0m" 304 -
+127.0.0.1 - - [07/Sep/2025 18:17:22] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:17:28] "[32mGET /logout HTTP/1.1[0m" 302 -
+127.0.0.1 - - [07/Sep/2025 18:17:28] "GET /login HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:17:40] "[32mPOST /login HTTP/1.1[0m" 302 -
+127.0.0.1 - - [07/Sep/2025 18:17:40] "GET /dashboard HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:17:40] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:17:44] "GET /members HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:17:44] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:18:07] "GET /checkin HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:18:07] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:18:09] "GET /checkin/scan HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:18:09] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:18:13] "GET /checkin/member_status/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:18:13] "GET /member_photo/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:18:33] "POST /checkin/process HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:18:39] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:18:48] "POST /checkin/process HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:19:09] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:19:39] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:20:10] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:20:40] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:21:10] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:21:28] "GET /checkin/scan HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:21:29] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:21:44] "GET /checkin/member_status/MBR-0004 HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:21:44] "[36mGET /member_photo/MBR-0004 HTTP/1.1[0m" 304 -
+127.0.0.1 - - [07/Sep/2025 18:21:58] "POST /checkin/process HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:21:59] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:22:07] "POST /checkin/process HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:22:29] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:22:49] "GET /checkin/scan HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:22:50] "GET /checkin/status HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:22:53] "GET /checkin/scan HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2025 18:22:53] "GET /checkin/status HTTP/1.1" 200 -

@@ -1865,8 +1865,8 @@ def register():
                     next_number = cursor.fetchone()[0]
                     membership_id = f"MBR-{next_number:04d}"
 
-                    # Calculate expiration date
-                    expiration_date = calculate_expiration_date(membership_type)
+                    # Set initial status as pending - will be updated to active after payment
+                    status = 'Pending'
 
                     # Process photo upload BEFORE database insert
                     photo_error = False
@@ -1879,15 +1879,12 @@ def register():
                             app.logger.error(f"Photo processing error: {photo_err}")
                             photo_error = True
 
-                    # Try to insert with unique constraint check
-                    cursor.execute("""
-                        INSERT INTO members (
-                            membership_id, name, email, phone, membership_type,
-                            created_at, expiration_date, status, organization_id,
-                            payment_status, photo_filename
-                        ) VALUES (?, ?, ?, ?, ?, datetime('now'), ?, 'active', ?, 'Unpaid', ?)
-                    """, (membership_id, name, email, phone, membership_type,
-                         expiration_date, org_id, photo_filename))
+                    # Insert the new member with the generated ID and pending status
+                    cursor.execute('''
+                        INSERT INTO members (membership_id, name, email, phone, membership_type, 
+                                          organization_id, photo_filename, status, payment_status)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, 'pending', 'Unpaid')
+                    ''', (membership_id, name, email, phone, membership_type, org_id, photo_filename))
 
                     # If we get here, the insert succeeded
                     break
@@ -2582,7 +2579,7 @@ def payments(membership_id):
 
             # Update member status to active after successful payment
             cursor.execute('''
-                UPDATE members SET status = 'Active', payment_status = 'Paid'
+                UPDATE members SET status = 'active', payment_status = 'Paid'
                 WHERE membership_id = ? AND organization_id = ?
             ''', (membership_id, org_id))
 

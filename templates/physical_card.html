@@ -531,44 +531,50 @@
             page-break-inside: avoid;
         }
 
-        /* Theme Selector */
-        .theme-selector {
+        /* Color Picker */
+        .color-picker-container {
             display: flex;
-            gap: 8px;
-            margin: 10px 0 15px;
-            flex-wrap: wrap;
-            justify-content: center;
-            padding: 8px 0;
+            flex-direction: column;
+            align-items: center;
+            gap: 10px;
+            margin: 15px 0;
+            padding: 15px;
             background: #f8f9fa;
-            border-radius: 20px;
+            border-radius: 12px;
             box-shadow: 0 1px 3px rgba(0,0,0,0.1);
         }
         
-        .theme-option {
-            width: 28px;
-            height: 28px;
-            border-radius: 50%;
-            cursor: pointer;
+        .color-picker-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            max-width: 300px;
+        }
+        
+        .color-preview {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
             border: 2px solid #fff;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.15);
-            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            cursor: pointer;
         }
         
-        .theme-option:hover {
-            transform: scale(1.1);
+        .color-input {
+            flex: 1;
+            padding: 8px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
         }
         
-        .theme-option.active {
-            border-color: #333;
-            transform: scale(1.1);
+        .color-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: #444;
+            min-width: 100px;
         }
-        
-        /* Theme colors */
-        .theme-blue { background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #3d6cb9 100%); }
-        .theme-green { background: linear-gradient(135deg, #0f9b0f 0%, #0c7b0c 50%, #0a5c0a 100%); }
-        .theme-purple { background: linear-gradient(135deg, #6a11cb 0%, #2575fc 100%); }
-        .theme-red { background: linear-gradient(135deg, #c31432 0%, #240b36 100%); }
-        .theme-gold { background: linear-gradient(135deg, #f6d365 0%, #fda085 100%); }
         
         /* Enhanced Preview Scale - Reduced for realistic size */
         .preview-scale {
@@ -630,14 +636,31 @@
 <body>
     <!-- Enhanced Controls -->
     <div class="controls no-print">
-        <h4>🎴 Physical Card Studio</h4>
-        <p>Professional membership cards • ISO standard size</p>
-        <div class="theme-selector">
-            <div class="theme-option theme-blue active" data-theme="blue"></div>
-            <div class="theme-option theme-green" data-theme="green"></div>
-            <div class="theme-option theme-purple" data-theme="purple"></div>
-            <div class="theme-option theme-red" data-theme="red"></div>
-            <div class="theme-option theme-gold" data-theme="gold"></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; width: 100%;">
+            <div>
+                <h4>🎴 Physical Card Studio</h4>
+                <p>Professional membership cards • ISO standard size</p>
+            </div>
+            <a href="{{ url_for('member_card', membership_id=member.membership_id if member.membership_id else member[0]) }}" class="btn-modern btn-secondary-modern" style="margin-left: 15px;">
+                <i class="fas fa-arrow-left"></i> Back to Profile
+            </a>
+        </div>
+        <div class="color-picker-container no-print">
+            <div class="color-picker-row">
+                <span class="color-label">Primary Color:</span>
+                <input type="color" id="primaryColor" value="#1e3c72" class="color-input">
+                <div class="color-preview" id="primaryPreview" style="background: #1e3c72;"></div>
+            </div>
+            <div class="color-picker-row">
+                <span class="color-label">Secondary Color:</span>
+                <input type="color" id="secondaryColor" value="#2a5298" class="color-input">
+                <div class="color-preview" id="secondaryPreview" style="background: #2a5298;"></div>
+            </div>
+            <div class="color-picker-row" style="justify-content: center; margin-top: 5px;">
+                <button id="applyColors" class="btn-modern" style="padding: 5px 15px; font-size: 13px;">
+                    <i class="fas fa-check"></i> Apply Colors
+                </button>
+            </div>
         </div>
         
         <div style="margin-bottom: 15px;">
@@ -646,12 +669,14 @@
             <strong>Type:</strong> {{ member.membership_type if member.membership_type else member[4] }}
         </div>
         
-        <button onclick="printSingle()" class="btn btn-primary">
-            🖨️ Print Single Card
-        </button>
-        <button onclick="printMultiple()" class="btn btn-success">
-            📄 Print Multiple Cards
-        </button>
+        <div class="print-options" {% if not session.get('is_global_superadmin') %}style="display: none;"{% endif %}>
+            <button onclick="printSingle()" class="btn-modern btn-primary-modern">
+                <i class="fas fa-print"></i> Print Single Card
+            </button>
+            <button onclick="printMultiple()" class="btn-modern btn-secondary-modern">
+                <i class="fas fa-layer-group"></i> Print Multiple (5 per page)
+            </button>
+        </div>
         <button onclick="goBack()" class="btn btn-secondary">
             ← Back to Profile
         </button>
@@ -890,6 +915,12 @@
     <script>
         // Enhanced print functionality
         function printSingle() {
+            // Check if user is admin (double check in case someone calls this directly)
+            {% if not session.get('is_global_superadmin') %}
+                alert('Printing is restricted to administrators only.');
+                return false;
+            {% endif %}
+            
             // Show single card layout
             document.getElementById('singleCard').style.display = 'block';
             document.getElementById('multipleCards').classList.remove('active');
@@ -918,6 +949,12 @@
         }
 
         function printMultiple() {
+            // Check if user is admin (double check in case someone calls this directly)
+            {% if not session.get('is_global_superadmin') %}
+                alert('Printing is restricted to administrators only.');
+                return false;
+            {% endif %}
+            
             // Show multiple cards layout
             document.getElementById('singleCard').style.display = 'none';
             document.getElementById('multipleCards').classList.add('active');
@@ -1054,46 +1091,64 @@
             });
         }
 
-        // Theme switching functionality
-        function initThemeSwitcher() {
-            const themeOptions = document.querySelectorAll('.theme-option');
-            const cardFronts = document.querySelectorAll('.card-front');
+        // Color Picker Functionality
+        function initColorPicker() {
+            const primaryColorInput = document.getElementById('primaryColor');
+            const secondaryColorInput = document.getElementById('secondaryColor');
+            const primaryPreview = document.getElementById('primaryPreview');
+            const secondaryPreview = document.getElementById('secondaryPreview');
+            const applyButton = document.getElementById('applyColors');
             
-            themeOptions.forEach(option => {
-                option.addEventListener('click', function() {
-                    // Update active state
-                    themeOptions.forEach(opt => opt.classList.remove('active'));
-                    this.classList.add('active');
-                    
-                    // Get theme class
-                    const theme = this.dataset.theme;
-                    
-                    // Update all card fronts with new theme
-                    cardFronts.forEach(card => {
-                        // Remove all theme classes
-                        card.className = card.className.split(' ').filter(cls => !cls.startsWith('theme-')).join(' ');
-                        // Add selected theme class
-                        card.classList.add('theme-' + theme);
-                    });
-                    
-                    // Save to local storage
-                    localStorage.setItem('cardTheme', theme);
+            // Update preview when color changes
+            primaryColorInput.addEventListener('input', (e) => {
+                primaryPreview.style.background = e.target.value;
+            });
+            
+            secondaryColorInput.addEventListener('input', (e) => {
+                secondaryPreview.style.background = e.target.value;
+            });
+            
+            // Apply colors to card
+            function applyColors() {
+                const primaryColor = primaryColorInput.value;
+                const secondaryColor = secondaryColorInput.value;
+                const cardFront = document.querySelector('.card-front');
+                
+                // Apply gradient to card
+                cardFront.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
+                
+                // Show success feedback
+                const originalText = applyButton.innerHTML;
+                applyButton.innerHTML = '<i class="fas fa-check"></i> Applied!';
+                applyButton.disabled = true;
+                
+                setTimeout(() => {
+                    applyButton.innerHTML = originalText;
+                    applyButton.disabled = false;
+                }, 1500);
+            }
+            
+            // Apply colors when button is clicked
+            applyButton.addEventListener('click', applyColors);
+            
+            // Also apply on Enter key
+            [primaryColorInput, secondaryColorInput].forEach(input => {
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        applyColors();
+                    }
                 });
             });
             
-            // Load saved theme
-            const savedTheme = localStorage.getItem('cardTheme') || 'blue';
-            const themeToSelect = document.querySelector(`.theme-option[data-theme="${savedTheme}"]`);
-            if (themeToSelect) {
-                themeToSelect.click();
-            }
+            // Apply default colors on load
+            applyColors();
         }
 
         // Initialize all functions when DOM is loaded
         document.addEventListener('DOMContentLoaded', function() {
             updateCardStatus();
             initCardEffects();
-            initThemeSwitcher();
+            initColorPicker();
             handleQRCodeError();
             optimizeForPrint();
             
