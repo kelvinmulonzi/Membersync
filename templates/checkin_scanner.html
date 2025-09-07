@@ -346,6 +346,12 @@ function checkMemberStatus() {
     membershipId = membershipId.replace('/', '-');
     document.getElementById('manual-member-id').value = membershipId;
     
+    // Initialize currentMemberData with the searched ID
+    currentMemberData = {
+        membership_id: membershipId,
+        checkin_status: null
+    };
+    
     showMessage('info', 'Checking member status...');
     
     fetch(`/checkin/member_status/${membershipId}`)
@@ -379,10 +385,26 @@ function displayMemberInfo(data, hasError = false) {
     const checkinStatus = data.checkin_status;
     const prepaidBalance = data.prepaid_balance;
     
+    // Update currentMemberData with the latest info from the server
     currentMemberData = {
         membership_id: member.membership_id,
         checkin_status: checkinStatus
     };
+    
+    // Update the UI with member information
+    document.getElementById('member-id').textContent = member.membership_id;
+    
+    // Store the membership ID in a hidden input for form submission
+    let hiddenInput = document.getElementById('hidden-member-id');
+    if (!hiddenInput) {
+        hiddenInput = document.createElement('input');
+        hiddenInput.type = 'hidden';
+        hiddenInput.id = 'hidden-member-id';
+        // Add to body to ensure it's always available
+        document.body.appendChild(hiddenInput);
+    }
+    hiddenInput.value = member.membership_id;
+    console.log('Set hidden member ID to:', member.membership_id);
     
     // Update member info
     document.getElementById('member-photo').src = member.photo_url;
@@ -539,8 +561,48 @@ function formatDateTime(dateTimeString) {
 }
 
 function processCheckin() {
+    console.log('Starting check-in process...');
     const serviceType = document.getElementById('service-type').value;
     const notes = document.getElementById('checkin-notes').value.trim();
+    
+    // Debug: Log all potential sources of member ID
+    const hiddenInput = document.getElementById('hidden-member-id');
+    const memberIdElement = document.getElementById('member-id');
+    console.log('Hidden input exists:', !!hiddenInput);
+    console.log('Hidden input value:', hiddenInput?.value);
+    console.log('Member ID element exists:', !!memberIdElement);
+    console.log('Member ID text:', memberIdElement?.textContent);
+    
+    // Try multiple ways to get member ID
+    let memberId = '';
+    
+    // Check URL parameters first (for direct links)
+    const urlParams = new URLSearchParams(window.location.search);
+    memberId = urlParams.get('member_id') || '';
+    
+    // Then check hidden input
+    if (!memberId && hiddenInput?.value) {
+        memberId = hiddenInput.value;
+        console.log('Using member ID from hidden input:', memberId);
+    }
+    
+    // Then check member ID element
+    if (!memberId && memberIdElement?.textContent?.trim()) {
+        memberId = memberIdElement.textContent.trim();
+        console.log('Using member ID from member-id element:', memberId);
+    }
+    
+    // Check if we found a valid member ID
+    if (!memberId) {
+        const errorMsg = 'Could not find member ID. Please search for a member first.';
+        console.error(errorMsg, {
+            hiddenInputValue: hiddenInput?.value,
+            memberIdText: memberIdElement?.textContent,
+            urlParams: Object.fromEntries(urlParams.entries())
+        });
+        showMessage('danger', errorMsg);
+        return;
+    }
     
     {% if settings.require_service_type %}
     if (!serviceType) {
@@ -549,20 +611,27 @@ function processCheckin() {
     }
     {% endif %}
     
-    const data = {
-        membership_id: currentMemberData.membership_id,
-        service_type: serviceType,
-        notes: notes
-    };
+    // Create URL-encoded form data string
+    const formData = new URLSearchParams();
+    formData.append('membership_id', memberId);
+    formData.append('service_type', serviceType);
+    formData.append('notes', notes);
+    formData.append('action', 'checkin');
+    
+    const formDataString = formData.toString();
+    console.log('Form data string:', formDataString);
     
     showMessage('info', 'Processing check-in...');
     
+    // Make the request with explicit form data
     fetch('/checkin/process', {
         method: 'POST',
+        credentials: 'same-origin',
         headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'X-Requested-With': 'XMLHttpRequest'
         },
-        body: JSON.stringify(data)
+        body: formDataString
     })
     .then(response => {
         if (!response.ok) {
@@ -593,20 +662,29 @@ function processCheckin() {
 
 function processCheckout() {
     const notes = document.getElementById('checkout-notes').value.trim();
+    const memberId = document.getElementById('member-id').textContent.trim();
     
-    const data = {
-        membership_id: currentMemberData.membership_id,
-        notes: notes
-    };
+    if (!memberId) {
+        showMessage('danger', 'No member selected. Please search for a member first.');
+        return;
+    }
+    
+    // Create URL-encoded form data
+    const formData = new URLSearchParams();
+    formData.append('membership_id', memberId);
+    formData.append('notes', notes);
+    formData.append('action', 'checkout');
+    
+    console.log('Sending checkout data:', Object.fromEntries(formData));
     
     showMessage('info', 'Processing check-out...');
     
-    fetch('/checkin/checkout', {
+    fetch('/checkin/process', {
         method: 'POST',
         headers: {
-            'Content-Type': 'application/json',
+            'Content-Type': 'application/x-www-form-urlencoded'
         },
-        body: JSON.stringify(data)
+        body: formData.toString()
     })
     .then(response => {
         if (!response.ok) {

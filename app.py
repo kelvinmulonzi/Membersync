@@ -7463,15 +7463,38 @@ def checkin_scan():
 def process_checkin():
     """Process check-in from QR scan or manual entry"""
     try:
-        membership_id = request.form.get('membership_id', '').strip()
-        action = request.form.get('action', 'checkin')  # checkin or checkout
-        service_type = request.form.get('service_type', '')
-        notes = request.form.get('notes', '')
+        # Log request data for debugging
+        print("\n=== Received check-in request ===")
+        print(f"Request method: {request.method}")
+        print(f"Content-Type: {request.content_type}")
+        print(f"Form data: {request.form}")
+        print(f"JSON data: {request.get_json(silent=True) or 'No JSON data'}")
+        print(f"Request headers: {dict(request.headers)}")
+        
+        # Get data from form or JSON
+        if request.is_json:
+            data = request.get_json() or {}
+            membership_id = str(data.get('membership_id', '')).strip()
+            action = data.get('action', 'checkin')
+            service_type = data.get('service_type', '')
+            notes = data.get('notes', '')
+        else:
+            membership_id = request.form.get('membership_id', '').strip()
+            action = request.form.get('action', 'checkin')
+            service_type = request.form.get('service_type', '')
+            notes = request.form.get('notes', '')
+        
+        print(f"Processing {action} for member: {membership_id}")
         
         if not membership_id:
+            print("Error: No membership ID provided")
             return {'success': False, 'error': 'Membership ID is required'}
         
         org_id = session.get('organization_id')
+        print(f"Organization ID: {org_id}")
+        print(f"Service type: {service_type}")
+        print(f"Notes: {notes}")
+        print("===============================\n")
         
         if action == 'checkin':
             success, result = process_member_checkin(membership_id, org_id, service_type, notes)

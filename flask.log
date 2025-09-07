@@ -132,3 +132,85 @@ Members in organization 1:
 127.0.0.1 - - [07/Sep/2025 18:22:50] "GET /checkin/status HTTP/1.1" 200 -
 127.0.0.1 - - [07/Sep/2025 18:22:53] "GET /checkin/scan HTTP/1.1" 200 -
 127.0.0.1 - - [07/Sep/2025 18:22:53] "GET /checkin/status HTTP/1.1" 200 -
+ * Detected change in '/home/kelvinmutuku/membersync/Membersync/app.py', reloading
+
+🔍 Attempting to serve photo for member: MBR-0004
+🔑 Session org_id: 1
+📋 Database query result: None
+ℹ️  No photo_filename found in database for member MBR-0004
+🔄 Falling back to default avatar at: /home/kelvinmutuku/membersync/Membersync/static/images/default-avatar.png
+✅ Found default avatar, sending...
+
+🔍 Attempting to serve photo for member: MBR-0003
+🔑 Session org_id: 1
+📋 Database query result: <sqlite3.Row object at 0x7f05f91ea800>
+📂 Looking for photo at: /home/kelvinmutuku/membersync/Membersync/static/uploads/MBR-0003.jpg
+✅ Found photo file, sending...
+
+🔍 Attempting to serve photo for member: MBR-0003
+🔑 Session org_id: 1
+📋 Database query result: <sqlite3.Row object at 0x7f05f70508e0>
+📂 Looking for photo at: /home/kelvinmutuku/membersync/Membersync/static/uploads/MBR-0003.jpg
+✅ Found photo file, sending...
+Error getting prepaid balance for member MBR-0004: name 'org_id' is not defined
+Error getting prepaid transactions for member MBR-0004: name 'org_id' is not defined
+Error getting check-in status for member MBR-0004: name 'org_id' is not defined
+Error getting recent check-ins for member MBR-0004: name 'org_id' is not defined
+Error getting check-in statistics for member MBR-0004: name 'org_id' is not defined
+
+🔍 Attempting to serve photo for member: MBR-0004
+🔑 Session org_id: 1
+📋 Database query result: None
+ℹ️  No photo_filename found in database for member MBR-0004
+🔄 Falling back to default avatar at: /home/kelvinmutuku/membersync/Membersync/static/images/default-avatar.png
+✅ Found default avatar, sending...
+
+🔍 Attempting to serve photo for member: MBR-0003
+🔑 Session org_id: 1
+📋 Database query result: <sqlite3.Row object at 0x7f05f704c550>
+📂 Looking for photo at: /home/kelvinmutuku/membersync/Membersync/static/uploads/MBR-0003.jpg
+✅ Found photo file, sending...
+
+🔍 Attempting to serve photo for member: MBR-0002
+🔑 Session org_id: 1
+📋 Database query result: <sqlite3.Row object at 0x7f05f7051810>
+📂 Looking for photo at: /home/kelvinmutuku/membersync/Membersync/static/uploads/MBR-0002.jpg
+✅ Found photo file, sending...
+
+🔍 Attempting to serve photo for member: MBR-0003
+🔑 Session org_id: 1
+📋 Database query result: <sqlite3.Row object at 0x7f05f91ea830>
+📂 Looking for photo at: /home/kelvinmutuku/membersync/Membersync/static/uploads/MBR-0003.jpg
+✅ Found photo file, sending...
+🔐 Login attempt for username: mulonzi
+✅ User found: mulonzi, Admin: 1, SuperAdmin: 1, Global: 0
+✅ Session created for mulonzi
+   Organization: academ
+   Permissions: Admin=True, Super=True, Global=False
+
+🔍 Attempting to serve photo for member: MBR-0004
+🔑 Session org_id: 5
+📋 Database query result: <sqlite3.Row object at 0x7f05f707c400>
+📂 Looking for photo at: /home/kelvinmutuku/membersync/Membersync/static/uploads/MBR-0004.jpg
+✅ Found photo file, sending...
+
+🔍 Attempting to serve photo for member: MBR-0004
+🔑 Session org_id: 5
+📋 Database query result: <sqlite3.Row object at 0x7f05f56eb2b0>
+📂 Looking for photo at: /home/kelvinmutuku/membersync/Membersync/static/uploads/MBR-0004.jpg
+✅ Found photo file, sending...
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 721-076-587
+ * Detected change in '/home/kelvinmutuku/membersync/Membersync/app.py', reloading
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 721-076-587
+ * Detected change in '/home/kelvinmutuku/membersync/Membersync/app.py', reloading
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 721-076-587
+ * Detected change in '/home/kelvinmutuku/membersync/Membersync/app.py', reloading
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 721-076-587
