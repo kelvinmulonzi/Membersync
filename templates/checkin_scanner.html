@@ -131,12 +131,12 @@
                             <!-- Quick Action Buttons -->
                             <div id="quick-actions" class="mb-3" style="display: none;">
                                 <div class="d-grid gap-2 d-md-flex">
-                                    <a id="view-profile-btn" href="#" class="btn btn-outline-primary me-md-2">
+                                    <button id="view-profile-btn" class="btn btn-outline-primary me-md-2" onclick="viewMemberProfile()">
                                         <i class="fas fa-user"></i> View Profile
-                                    </a>
-                                    <a id="prepaid-manage-btn" href="#" class="btn btn-outline-success">
+                                    </button>
+                                    <button id="prepaid-manage-btn" class="btn btn-outline-success" onclick="managePrepaid()">
                                         <i class="fas fa-credit-card"></i> Manage Prepaid
-                                    </a>
+                                    </button>
                                 </div>
                             </div>
                             
@@ -446,10 +446,8 @@ function displayMemberInfo(data, hasError = false) {
     // Update prepaid balance information
     updatePrepaidDisplay(prepaidBalance);
     
-    // Update quick action links with full URL to ensure proper routing
-    const baseUrl = window.location.origin;
-    document.getElementById('view-profile-btn').href = `${baseUrl}/member/${member.membership_id}`;
-    document.getElementById('prepaid-manage-btn').href = `${baseUrl}/payments/${member.membership_id}?tab=prepaid`;
+    // Store member ID for quick actions
+    window.currentMemberId = member.membership_id;
     document.getElementById('quick-actions').style.display = 'block';
     
     // Check-in status
@@ -705,7 +703,20 @@ function showMessage(type, message) {
 }
 
 function clearMessages() {
-    document.getElementById('message-container').innerHTML = '';
+    const messageContainer = document.getElementById('message-container');
+    messageContainer.innerHTML = '';
+}
+
+function viewMemberProfile() {
+    if (window.currentMemberId) {
+        window.location.href = `/member/${window.currentMemberId}`;
+    }
+}
+
+function managePrepaid() {
+    if (window.currentMemberId) {
+        window.location.href = `/payments/${window.currentMemberId}?tab=prepaid`;
+    }
 }
 
 // Keyboard shortcuts
