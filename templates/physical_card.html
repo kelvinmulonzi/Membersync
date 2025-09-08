@@ -46,9 +46,9 @@
             box-shadow: 0 12px 24px rgba(0,0,0,0.2);
         }
 
-        /* FRONT SIDE - Premium Blue Gradient */
+        /* FRONT SIDE - Premium Gradient */
         .card-front {
-            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 50%, #3d6cb9 100%);
+            background: linear-gradient(135deg, {{ org.card_primary_color|default('#1e3c72') }} 0%, {{ org.card_secondary_color|default('#2a5298') }} 50%, {{ org.card_secondary_color|default('#3d6cb9') }} 100%);
             width: 100%;
             height: 100%;
             position: relative;
@@ -531,50 +531,6 @@
             page-break-inside: avoid;
         }
 
-        /* Color Picker */
-        .color-picker-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 10px;
-            margin: 15px 0;
-            padding: 15px;
-            background: #f8f9fa;
-            border-radius: 12px;
-            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
-        }
-        
-        .color-picker-row {
-            display: flex;
-            align-items: center;
-            gap: 10px;
-            width: 100%;
-            max-width: 300px;
-        }
-        
-        .color-preview {
-            width: 40px;
-            height: 40px;
-            border-radius: 8px;
-            border: 2px solid #fff;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-            cursor: pointer;
-        }
-        
-        .color-input {
-            flex: 1;
-            padding: 8px 12px;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            font-size: 14px;
-        }
-        
-        .color-label {
-            font-size: 14px;
-            font-weight: 500;
-            color: #444;
-            min-width: 100px;
-        }
         
         /* Enhanced Preview Scale - Reduced for realistic size */
         .preview-scale {
@@ -645,24 +601,6 @@
                 <i class="fas fa-arrow-left"></i> Back to Profile
             </a>
         </div>
-        <div class="color-picker-container no-print">
-            <div class="color-picker-row">
-                <span class="color-label">Primary Color:</span>
-                <input type="color" id="primaryColor" value="#1e3c72" class="color-input">
-                <div class="color-preview" id="primaryPreview" style="background: #1e3c72;"></div>
-            </div>
-            <div class="color-picker-row">
-                <span class="color-label">Secondary Color:</span>
-                <input type="color" id="secondaryColor" value="#2a5298" class="color-input">
-                <div class="color-preview" id="secondaryPreview" style="background: #2a5298;"></div>
-            </div>
-            <div class="color-picker-row" style="justify-content: center; margin-top: 5px;">
-                <button id="applyColors" class="btn-modern" style="padding: 5px 15px; font-size: 13px;">
-                    <i class="fas fa-check"></i> Apply Colors
-                </button>
-            </div>
-        </div>
-        
         <div style="margin-bottom: 15px;">
             <strong>Member:</strong> {{ member.name if member.name else member[1] }}<br>
             <strong>ID:</strong> {{ member.membership_id if member.membership_id else member[0] }}<br>
@@ -1091,64 +1029,11 @@
             });
         }
 
-        // Color Picker Functionality
-        function initColorPicker() {
-            const primaryColorInput = document.getElementById('primaryColor');
-            const secondaryColorInput = document.getElementById('secondaryColor');
-            const primaryPreview = document.getElementById('primaryPreview');
-            const secondaryPreview = document.getElementById('secondaryPreview');
-            const applyButton = document.getElementById('applyColors');
-            
-            // Update preview when color changes
-            primaryColorInput.addEventListener('input', (e) => {
-                primaryPreview.style.background = e.target.value;
-            });
-            
-            secondaryColorInput.addEventListener('input', (e) => {
-                secondaryPreview.style.background = e.target.value;
-            });
-            
-            // Apply colors to card
-            function applyColors() {
-                const primaryColor = primaryColorInput.value;
-                const secondaryColor = secondaryColorInput.value;
-                const cardFront = document.querySelector('.card-front');
-                
-                // Apply gradient to card
-                cardFront.style.background = `linear-gradient(135deg, ${primaryColor} 0%, ${secondaryColor} 100%)`;
-                
-                // Show success feedback
-                const originalText = applyButton.innerHTML;
-                applyButton.innerHTML = '<i class="fas fa-check"></i> Applied!';
-                applyButton.disabled = true;
-                
-                setTimeout(() => {
-                    applyButton.innerHTML = originalText;
-                    applyButton.disabled = false;
-                }, 1500);
-            }
-            
-            // Apply colors when button is clicked
-            applyButton.addEventListener('click', applyColors);
-            
-            // Also apply on Enter key
-            [primaryColorInput, secondaryColorInput].forEach(input => {
-                input.addEventListener('keypress', (e) => {
-                    if (e.key === 'Enter') {
-                        applyColors();
-                    }
-                });
-            });
-            
-            // Apply default colors on load
-            applyColors();
-        }
 
         // Initialize all functions when DOM is loaded
         document.addEventListener('DOMContentLoaded', function() {
             updateCardStatus();
             initCardEffects();
-            initColorPicker();
             handleQRCodeError();
             optimizeForPrint();
             

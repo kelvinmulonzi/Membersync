@@ -214,3 +214,16 @@ Error getting check-in statistics for member MBR-0004: name 'org_id' is not defi
  * Restarting with stat
  * Debugger is active!
  * Debugger PIN: 721-076-587
+ * Detected change in '/home/kelvinmutuku/membersync/Membersync/app.py', reloading
+Error running scheduled tasks: Working outside of application context.
+
+This typically means that you attempted to use functionality that needed
+the current application. To solve this, set up an application context
+with app.app_context(). See the documentation for more information.
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 721-076-587
+ * Detected change in '/home/kelvinmutuku/membersync/Membersync/app.py', reloading
+ * Restarting with stat
+ * Debugger is active!
+ * Debugger PIN: 721-076-587

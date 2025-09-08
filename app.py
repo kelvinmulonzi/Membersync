@@ -2579,7 +2579,15 @@ def payments(membership_id):
 
             # Update member status to active after successful payment
             cursor.execute('''
-                UPDATE members SET status = 'active', payment_status = 'Paid'
+                UPDATE members 
+                SET status = 'active', 
+                    payment_status = 'Paid',
+                    expiration_date = CASE 
+                        WHEN membership_type = 'monthly' THEN date('now', '+1 month')
+                        WHEN membership_type = 'quarterly' THEN date('now', '+3 months')
+                        WHEN membership_type = 'annual' THEN date('now', '+1 year')
+                        ELSE date('now', '+1 year')
+                    END
                 WHERE membership_id = ? AND organization_id = ?
             ''', (membership_id, org_id))
 
@@ -3149,9 +3157,24 @@ def physical_card(membership_id):
                 print(f"Date parsing error for member {membership_id}: {e}")
                 expiry_status = 'invalid'
         
+        # Get organization's card design settings
+        cursor.execute('''
+            SELECT card_primary_color, card_secondary_color, card_company_name
+            FROM organizations
+            WHERE id = ?
+        ''', (session.get('organization_id'),))
+        org_data = cursor.fetchone()
+        
+        org = {
+            'card_primary_color': org_data[0] if org_data and org_data[0] else '#1e3c72',
+            'card_secondary_color': org_data[1] if org_data and org_data[1] else '#2a5298',
+            'card_company_name': org_data[2] if org_data and org_data[2] else 'MemberSync'
+        }
+        
         # Render the physical card template
         return render_template("physical_card.html",
                              member=member,
+                             org=org,
                              expiry_date=expiry_date,
                              days_diff=days_diff,
                              expiry_status=expiry_status)
