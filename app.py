@@ -7700,7 +7700,7 @@ def checkin_reports():
         start_date = request.args.get('start_date', (datetime.now() - timedelta(days=30)).strftime('%Y-%m-%d'))
         end_date = request.args.get('end_date', datetime.now().strftime('%Y-%m-%d'))
         
-        # Daily statistics
+        # Daily statistics (for daily chart)
         cursor.execute('''
             SELECT 
                 date(checkin_time) as check_date,
@@ -7718,9 +7718,9 @@ def checkin_reports():
             ORDER BY check_date DESC
         ''', (org_id, start_date, end_date))
         
-        daily_stats = cursor.fetchall()
+        daily_breakdown = cursor.fetchall()
         
-        # Service type statistics
+        # Service type statistics (for service chart)
         cursor.execute('''
             SELECT 
                 COALESCE(service_type, 'No Service') as service,
@@ -7732,9 +7732,9 @@ def checkin_reports():
             ORDER BY count DESC
         ''', (org_id, start_date, end_date))
         
-        service_stats = cursor.fetchall()
+        service_breakdown = cursor.fetchall()
         
-        # Hourly distribution
+        # Hourly distribution (for hourly chart)
         cursor.execute('''
             SELECT 
                 strftime('%H', checkin_time) as hour,
@@ -7746,7 +7746,7 @@ def checkin_reports():
             ORDER BY hour
         ''', (org_id, start_date, end_date))
         
-        hourly_stats = cursor.fetchall()
+        hourly_breakdown = cursor.fetchall()
         
         # Top visitors
         cursor.execute('''
@@ -7766,10 +7766,28 @@ def checkin_reports():
         
         top_visitors = cursor.fetchall()
         
+        # Calculate summary statistics
+        cursor.execute('''
+            SELECT 
+                COUNT(*) as total_checkins,
+                COUNT(DISTINCT membership_id) as unique_members,
+                AVG(CASE 
+                    WHEN checkout_time IS NOT NULL THEN 
+                        (julianday(checkout_time) - julianday(checkin_time)) * 24
+                    ELSE NULL 
+                END) as avg_duration
+            FROM checkins
+            WHERE organization_id = ? 
+              AND date(checkin_time) BETWEEN ? AND ?
+        ''', (org_id, start_date, end_date))
+        
+        summary = cursor.fetchone()
+        
         return render_template('checkin_reports.html',
-                             daily_stats=daily_stats,
-                             service_stats=service_stats,
-                             hourly_stats=hourly_stats,
+                             summary=summary,
+                             daily_breakdown=daily_breakdown,
+                             service_breakdown=service_breakdown,
+                             hourly_breakdown=hourly_breakdown,
                              top_visitors=top_visitors,
                              start_date=start_date,
                              end_date=end_date)
@@ -7777,9 +7795,10 @@ def checkin_reports():
     except Exception as e:
         flash(f'Error loading reports: {e}', 'danger')
         return render_template('checkin_reports.html',
-                             daily_stats=[],
-                             service_stats=[],
-                             hourly_stats=[],
+                             summary=None,
+                             daily_breakdown=[],
+                             service_breakdown=[],
+                             hourly_breakdown=[],
                              top_visitors=[],
                              start_date=start_date,
                              end_date=end_date)
