@@ -2852,8 +2852,15 @@ def member_card(membership_id):
         # First try to get organization_id from the member record
         member_org_id = member[9] if len(member) > 9 else None
         
+        # Debug: Print values to understand what's happening
+        print(f"DEBUG: Member data length: {len(member)}")
+        print(f"DEBUG: Member organization_id: {member_org_id}")
+        print(f"DEBUG: Session organization_id: {session.get('organization_id')}")
+        
         # Use member's organization_id if available, otherwise use session organization_id
         org_id_to_use = member_org_id if member_org_id else session.get('organization_id')
+        
+        print(f"DEBUG: Organization ID to use: {org_id_to_use}")
         
         if org_id_to_use:
             cursor.execute('''
@@ -3175,8 +3182,15 @@ def physical_card(membership_id):
         # First try to get organization_id from the member record
         member_org_id = member[8] if len(member) > 8 else None
         
+        # Debug: Print values to understand what's happening
+        print(f"DEBUG Physical Card: Member data length: {len(member)}")
+        print(f"DEBUG Physical Card: Member organization_id: {member_org_id}")
+        print(f"DEBUG Physical Card: Session organization_id: {session.get('organization_id')}")
+        
         # Use member's organization_id if available, otherwise use session organization_id
         org_id_to_use = member_org_id if member_org_id else session.get('organization_id')
+        
+        print(f"DEBUG Physical Card: Organization ID to use: {org_id_to_use}")
         
         if org_id_to_use:
             cursor.execute('''
