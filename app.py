@@ -2815,7 +2815,7 @@ def member_card(membership_id):
         cursor = db.cursor()
         
         cursor.execute('''
-            SELECT membership_id, name, membership_type, email, phone, expiration_date, status, created_at, photo_filename
+            SELECT membership_id, name, membership_type, email, phone, expiration_date, status, created_at, photo_filename, organization_id
             FROM members
             WHERE membership_id = ?
         ''', (membership_id,))
@@ -2849,18 +2849,32 @@ def member_card(membership_id):
                 expiry_status = 'invalid'
         
         # Get organization's card design settings
-        cursor.execute('''
-            SELECT card_company_name, card_primary_color, card_secondary_color
-            FROM organizations
-            WHERE id = ?
-        ''', (session.get('organization_id'),))
+        # First try to get organization_id from the member record
+        member_org_id = member[9] if len(member) > 9 else None
         
-        org_data = cursor.fetchone()
-        org = {
-            'card_company_name': org_data[0] if org_data and org_data[0] else 'MemberSync',
-            'card_primary_color': org_data[1] if org_data and org_data[1] else '#667eea',
-            'card_secondary_color': org_data[2] if org_data and org_data[2] else '#764ba2'
-        }
+        # Use member's organization_id if available, otherwise use session organization_id
+        org_id_to_use = member_org_id if member_org_id else session.get('organization_id')
+        
+        if org_id_to_use:
+            cursor.execute('''
+                SELECT card_company_name, card_primary_color, card_secondary_color
+                FROM organizations
+                WHERE id = ?
+            ''', (org_id_to_use,))
+            
+            org_data = cursor.fetchone()
+            org = {
+                'card_company_name': org_data[0] if org_data and org_data[0] else 'MemberSync',
+                'card_primary_color': org_data[1] if org_data and org_data[1] else '#667eea',
+                'card_secondary_color': org_data[2] if org_data and org_data[2] else '#764ba2'
+            }
+        else:
+            # Fallback to default values
+            org = {
+                'card_company_name': 'MemberSync',
+                'card_primary_color': '#667eea',
+                'card_secondary_color': '#764ba2'
+            }
         
         return render_template("member_card.html",
                              member=member,
@@ -3124,7 +3138,7 @@ def physical_card(membership_id):
         
         cursor.execute('''
             SELECT membership_id, name, email, phone, membership_type, 
-                   expiration_date, status, created_at
+                   expiration_date, status, created_at, organization_id
             FROM members 
             WHERE membership_id = ?
         ''', (membership_id,))
@@ -3158,18 +3172,32 @@ def physical_card(membership_id):
                 expiry_status = 'invalid'
         
         # Get organization's card design settings
-        cursor.execute('''
-            SELECT card_primary_color, card_secondary_color, card_company_name
-            FROM organizations
-            WHERE id = ?
-        ''', (session.get('organization_id'),))
-        org_data = cursor.fetchone()
+        # First try to get organization_id from the member record
+        member_org_id = member[8] if len(member) > 8 else None
         
-        org = {
-            'card_primary_color': org_data[0] if org_data and org_data[0] else '#1e3c72',
-            'card_secondary_color': org_data[1] if org_data and org_data[1] else '#2a5298',
-            'card_company_name': org_data[2] if org_data and org_data[2] else 'MemberSync'
-        }
+        # Use member's organization_id if available, otherwise use session organization_id
+        org_id_to_use = member_org_id if member_org_id else session.get('organization_id')
+        
+        if org_id_to_use:
+            cursor.execute('''
+                SELECT card_primary_color, card_secondary_color, card_company_name
+                FROM organizations
+                WHERE id = ?
+            ''', (org_id_to_use,))
+            org_data = cursor.fetchone()
+            
+            org = {
+                'card_primary_color': org_data[0] if org_data and org_data[0] else '#1e3c72',
+                'card_secondary_color': org_data[1] if org_data and org_data[1] else '#2a5298',
+                'card_company_name': org_data[2] if org_data and org_data[2] else 'MemberSync'
+            }
+        else:
+            # Fallback to default values
+            org = {
+                'card_primary_color': '#1e3c72',
+                'card_secondary_color': '#2a5298',
+                'card_company_name': 'MemberSync'
+            }
         
         # Render the physical card template
         return render_template("physical_card.html",

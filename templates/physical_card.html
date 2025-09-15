@@ -639,8 +639,8 @@
                     <!-- Header Section -->
                     <div class="card-header">
                         <div class="company-brand">
-                            <div class="brand-logo">MS</div>
-                            <div class="company-name">MemberSync</div>
+                            <div class="brand-logo">{{ org.card_company_name[:2].upper() if org.card_company_name else 'MS' }}</div>
+                            <div class="company-name">{{ org.card_company_name }}</div>
                         </div>
                         <div class="card-type">
                             Professional<br>
@@ -715,7 +715,7 @@
                     <!-- Footer -->
                     <div class="back-footer">
                         <div class="contact-info">
-                            <strong>MemberSync Digital Membership System</strong><br>
+                            <strong>{{ org.card_company_name }} Digital Membership System</strong><br>
                             Professional membership management solution<br>
                             <div class="website-info">🌐 Visit our support center for assistance</div>
                             This card remains property of the issuing organization<br>
@@ -746,8 +746,8 @@
                         
                         <div class="card-header">
                             <div class="company-brand">
-                                <div class="brand-logo">MS</div>
-                                <div class="company-name">MemberSync</div>
+                                <div class="brand-logo">{{ org.card_company_name[:2].upper() if org.card_company_name else 'MS' }}</div>
+                                <div class="company-name">{{ org.card_company_name }}</div>
                             </div>
                             <div class="card-type">
                                 Professional<br>Membership<br>Card
@@ -836,7 +836,7 @@
 
                         <div class="back-footer">
                             <div class="contact-info">
-                                <strong>MemberSync Digital Membership System</strong><br>
+                                <strong>{{ org.card_company_name }} Digital Membership System</strong><br>
                                 Professional membership management solution<br>
                                 <div class="website-info">🌐 Visit our support center for assistance</div>
                                 This card remains property of the issuing organization<br>
@@ -1038,7 +1038,7 @@
             optimizeForPrint();
             
             // Show loading completed message
-            console.log('🎴 MemberSync Physical Card Studio loaded successfully!');
+            console.log('🎴 ' + '{{ org.card_company_name }}' + ' Physical Card Studio loaded successfully!');
             
             // Add subtle fade-in animation
             const cards = document.querySelectorAll('.physical-card');

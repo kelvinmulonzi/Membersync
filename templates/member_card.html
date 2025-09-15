@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}Member Card - {{ member.name }} - MemberSync{% endblock %}
+{% block title %}Member Card - {{ member.name }} - {{ org.card_company_name }}{% endblock %}
 
 {% block content %}
 <style>
@@ -410,7 +410,7 @@
     <div class="card-content">
         {% set primary_color = org.card_primary_color if org and org.card_primary_color else '#667eea' %}
         {% set secondary_color = org.card_secondary_color if org and org.card_secondary_color else '#764ba2' %}
-        {% set company_name = org.card_company_name if org and org.card_company_name else 'MemberSync' %}
+        {% set company_name = org.card_company_name %}
         
         <div class="card-header" style="background: linear-gradient(135deg, {{ primary_color }} 0%, {{ secondary_color }} 100%);">
             <div class="card-logo">
@@ -511,7 +511,7 @@
 Please find your digital membership card attached. Keep this safe for your records.
 
 Best regards,
-MemberSync Team</textarea>
+{{ org.card_company_name }} Team</textarea>
             </div>
             <div style="text-align: right; margin-top: 20px;">
                 <button type="button" onclick="closeEmailModal()" class="btn-modern btn-secondary-modern" style="margin-right: 10px;">Cancel</button>
