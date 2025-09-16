@@ -155,7 +155,9 @@
                                             <select class="form-select" id="service-type">
                                                 <option value="">Select Service</option>
                                                 {% for service in service_types %}
-                                                <option value="{{ service[1] }}">{{ service[1] }}</option>
+                                                <option value="{{ service[1] }}">
+                                                    {{ service[1] }}{% if service[4] %} ({{ service[4] }}){% endif %}
+                                                </option>
                                                 {% endfor %}
                                             </select>
                                         </div>
@@ -165,7 +167,9 @@
                                             <select class="form-select" id="service-type">
                                                 <option value="">Select Service</option>
                                                 {% for service in service_types %}
-                                                <option value="{{ service[1] }}">{{ service[1] }}</option>
+                                                <option value="{{ service[1] }}">
+                                                    {{ service[1] }}{% if service[4] %} ({{ service[4] }}){% endif %}
+                                                </option>
                                                 {% endfor %}
                                             </select>
                                         </div>

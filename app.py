@@ -3735,11 +3735,14 @@ def delete_organization(org_id):
         cursor.execute("SELECT COUNT(*) FROM members WHERE organization_id = ?", (org_id,))
         member_count = cursor.fetchone()[0]
         
-        cursor.execute("SELECT COUNT(*) FROM users WHERE organization_id = ?", (org_id,))
-        user_count = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) FROM users WHERE organization_id = ? AND (is_admin = 1 OR is_superadmin = 1)", (org_id,))
+        admin_user_count = cursor.fetchone()[0]
         
-        if member_count > 0 or user_count > 0:
-            flash(f"Cannot delete organization '{org[0]}'. It has {member_count} members and {user_count} users.", "danger")
+        cursor.execute("SELECT COUNT(*) FROM users WHERE organization_id = ? AND is_admin = 0 AND is_superadmin = 0 AND is_global_superadmin = 0", (org_id,))
+        regular_user_count = cursor.fetchone()[0]
+        
+        if member_count > 0 or regular_user_count > 0:
+            flash(f"Cannot delete organization '{org[0]}'. It has {member_count} members and {regular_user_count} regular users.", "danger")
             return redirect(url_for('manage_organizations'))
         
         cursor.execute("DELETE FROM organizations WHERE id = ?", (org_id,))
@@ -6979,7 +6982,21 @@ def prepaid_card_management(membership_id):
         db = get_db()
         cursor = db.cursor()
         
-        org_id = session.get('organization_id')
+        # Get organization_id - use member data for global admins, session for org admins
+        if is_global_superadmin():
+            # Global admin: get organization_id from member data
+            cursor.execute('SELECT organization_id FROM members WHERE membership_id = ?', (membership_id,))
+            member_result = cursor.fetchone()
+            if not member_result:
+                flash('Member not found.', 'danger')
+                return redirect(url_for('members'))
+            org_id = member_result[0]
+        else:
+            # Org admin: use session organization_id
+            org_id = session.get('organization_id')
+            if not org_id:
+                flash('Organization not found.', 'danger')
+                return redirect(url_for('members'))
         
         # Get member details
         cursor.execute('''
@@ -7035,7 +7052,24 @@ def prepaid_recharge(membership_id):
             flash('Invalid recharge amount.', 'danger')
             return redirect(url_for('prepaid_card_management', membership_id=membership_id))
         
-        org_id = session.get('organization_id')
+        # Get organization_id - use member data for global admins, session for org admins
+        if is_global_superadmin():
+            # Global admin: get organization_id from member data
+            db = get_db()
+            cursor = db.cursor()
+            cursor.execute('SELECT organization_id FROM members WHERE membership_id = ?', (membership_id,))
+            member_result = cursor.fetchone()
+            if not member_result:
+                flash('Member not found.', 'danger')
+                return redirect(url_for('members'))
+            org_id = member_result[0]
+        else:
+            # Org admin: use session organization_id
+            org_id = session.get('organization_id')
+            if not org_id:
+                flash('Organization not found.', 'danger')
+                return redirect(url_for('members'))
+        
         admin_user_id = session.get('user_id')
         
         # Handle override bonus
@@ -7077,7 +7111,24 @@ def prepaid_usage(membership_id):
             flash('Invalid usage amount.', 'danger')
             return redirect(url_for('prepaid_card_management', membership_id=membership_id))
         
-        org_id = session.get('organization_id')
+        # Get organization_id - use member data for global admins, session for org admins
+        if is_global_superadmin():
+            # Global admin: get organization_id from member data
+            db = get_db()
+            cursor = db.cursor()
+            cursor.execute('SELECT organization_id FROM members WHERE membership_id = ?', (membership_id,))
+            member_result = cursor.fetchone()
+            if not member_result:
+                flash('Member not found.', 'danger')
+                return redirect(url_for('members'))
+            org_id = member_result[0]
+        else:
+            # Org admin: use session organization_id
+            org_id = session.get('organization_id')
+            if not org_id:
+                flash('Organization not found.', 'danger')
+                return redirect(url_for('members'))
+        
         admin_user_id = session.get('user_id')
         
         # Process usage
@@ -7302,8 +7353,8 @@ def get_checkin_settings(organization_id):
         print(f"Error getting checkin settings: {e}")
         return {}
 
-def get_service_types(organization_id):
-    """Get available service types for organization"""
+def get_service_types(org_id):
+    """Get service types for an organization"""
     try:
         db = get_db()
         cursor = db.cursor()
@@ -7312,13 +7363,33 @@ def get_service_types(organization_id):
             SELECT id, name, description, color
             FROM service_types
             WHERE organization_id = ? AND is_active = 1
-            ORDER BY sort_order, name
-        ''', (organization_id,))
+            ORDER BY name
+        ''', (org_id,))
         
         return cursor.fetchall()
         
     except Exception as e:
         print(f"Error getting service types: {e}")
+        return []
+
+def get_all_service_types():
+    """Get all available service types across all organizations for global admin"""
+    try:
+        db = get_db()
+        cursor = db.cursor()
+        
+        cursor.execute('''
+            SELECT st.id, st.name, st.description, st.color, o.name as organization_name
+            FROM service_types st
+            JOIN organizations o ON st.organization_id = o.id
+            WHERE st.is_active = 1
+            ORDER BY o.name, st.name
+        ''')
+        
+        return cursor.fetchall()
+        
+    except Exception as e:
+        print(f"Error getting all service types: {e}")
         return []
 
 def process_member_checkin(membership_id, organization_id, service_type=None, notes=""):
@@ -7483,53 +7554,103 @@ def checkin_dashboard():
     try:
         db = get_db()
         cursor = db.cursor()
+        
+        # Get organization_id with support for global admin switching
         org_id = session.get('organization_id')
+        organizations = []
+        
+        # For global admins, get all organizations for switching
+        if is_global_superadmin():
+            cursor.execute('SELECT id, name FROM organizations WHERE status = "active" ORDER BY name')
+            organizations = cursor.fetchall()
         
         # Get today's check-in statistics
-        cursor.execute('''
-            SELECT 
-                COUNT(*) as total_checkins,
-                COUNT(CASE WHEN status = 'checked_in' THEN 1 END) as currently_checked_in,
-                COUNT(DISTINCT membership_id) as unique_visitors
-            FROM checkins
-            WHERE organization_id = ? AND date(checkin_time) = date('now')
-        ''', (org_id,))
+        if is_global_superadmin():
+            # Global admin: get stats from all organizations
+            cursor.execute('''
+                SELECT 
+                    COUNT(*) as total_checkins,
+                    COUNT(CASE WHEN status = 'checked_in' THEN 1 END) as currently_checked_in,
+                    COUNT(DISTINCT membership_id) as unique_visitors
+                FROM checkins
+                WHERE date(checkin_time) = date('now')
+            ''')
+        else:
+            # Org admin: get stats from specific organization
+            cursor.execute('''
+                SELECT 
+                    COUNT(*) as total_checkins,
+                    COUNT(CASE WHEN status = 'checked_in' THEN 1 END) as currently_checked_in,
+                    COUNT(DISTINCT membership_id) as unique_visitors
+                FROM checkins
+                WHERE organization_id = ? AND date(checkin_time) = date('now')
+            ''', (org_id,))
         
         today_stats = cursor.fetchone()
         
         # Get currently checked in members
-        cursor.execute('''
-            SELECT c.membership_id, m.name, c.checkin_time, c.service_type,
-                   ROUND((julianday('now') - julianday(c.checkin_time)) * 24, 1) as hours_checked_in
-            FROM checkins c
-            JOIN members m ON c.membership_id = m.membership_id AND c.organization_id = m.organization_id
-            WHERE c.organization_id = ? AND c.status = 'checked_in'
-            ORDER BY c.checkin_time DESC
-        ''', (org_id,))
+        if is_global_superadmin():
+            # Global admin: get from all organizations
+            cursor.execute('''
+                SELECT c.membership_id, m.name, c.checkin_time, c.service_type,
+                       ROUND((julianday('now') - julianday(c.checkin_time)) * 24, 1) as hours_checked_in
+                FROM checkins c
+                JOIN members m ON c.membership_id = m.membership_id AND c.organization_id = m.organization_id
+                WHERE c.status = 'checked_in'
+                ORDER BY c.checkin_time DESC
+            ''')
+        else:
+            # Org admin: get from specific organization
+            cursor.execute('''
+                SELECT c.membership_id, m.name, c.checkin_time, c.service_type,
+                       ROUND((julianday('now') - julianday(c.checkin_time)) * 24, 1) as hours_checked_in
+                FROM checkins c
+                JOIN members m ON c.membership_id = m.membership_id AND c.organization_id = m.organization_id
+                WHERE c.organization_id = ? AND c.status = 'checked_in'
+                ORDER BY c.checkin_time DESC
+            ''', (org_id,))
         
         current_checkins = cursor.fetchall()
         
         # Get recent check-ins (last 10)
-        cursor.execute('''
-            SELECT c.membership_id, m.name, c.checkin_time, c.checkout_time, 
-                   c.service_type, c.status
-            FROM checkins c
-            JOIN members m ON c.membership_id = m.membership_id AND c.organization_id = m.organization_id
-            WHERE c.organization_id = ?
-            ORDER BY c.checkin_time DESC
-            LIMIT 10
-        ''', (org_id,))
+        if is_global_superadmin():
+            # Global admin: get from all organizations
+            cursor.execute('''
+                SELECT c.membership_id, m.name, c.checkin_time, c.checkout_time, 
+                       c.service_type, c.status
+                FROM checkins c
+                JOIN members m ON c.membership_id = m.membership_id AND c.organization_id = m.organization_id
+                ORDER BY c.checkin_time DESC
+                LIMIT 10
+            ''')
+        else:
+            # Org admin: get from specific organization
+            cursor.execute('''
+                SELECT c.membership_id, m.name, c.checkin_time, c.checkout_time, 
+                       c.service_type, c.status
+                FROM checkins c
+                JOIN members m ON c.membership_id = m.membership_id AND c.organization_id = m.organization_id
+                WHERE c.organization_id = ?
+                ORDER BY c.checkin_time DESC
+                LIMIT 10
+            ''', (org_id,))
         
         recent_checkins = cursor.fetchall()
         
         # Get service types for quick actions
-        service_types = get_service_types(org_id)
+        if is_global_superadmin():
+            # Global admin: get service types from all organizations
+            service_types = get_all_service_types()
+        else:
+            # Org admin: get service types from specific organization
+            service_types = get_service_types(org_id)
         
         return render_template('checkin_dashboard.html',
                              today_stats=today_stats,
                              current_checkins=current_checkins,
                              recent_checkins=recent_checkins,
-                             service_types=service_types)
+                             service_types=service_types,
+                             organizations=organizations)
         
     except Exception as e:
         flash(f'Error loading check-in dashboard: {e}', 'danger')
@@ -7537,7 +7658,8 @@ def checkin_dashboard():
                              today_stats=(0, 0, 0),
                              current_checkins=[],
                              recent_checkins=[],
-                             service_types=[])
+                             service_types=[],
+                             organizations=[])
 
 @app.route('/checkin/scan')
 @require_login
@@ -7550,6 +7672,32 @@ def checkin_scan():
     return render_template('checkin_scanner.html',
                          service_types=service_types,
                          settings=settings)
+
+@app.route('/switch_organization/<int:org_id>', methods=['POST'])
+@require_login
+def switch_checkin_organization(org_id):
+    """Switch organization for check-in dashboard (for global admins)"""
+    try:
+        if not is_global_superadmin():
+            return {'success': False, 'error': 'Access denied'}
+        
+        # Verify organization exists
+        db = get_db()
+        cursor = db.cursor()
+        cursor.execute('SELECT id, name FROM organizations WHERE id = ?', (org_id,))
+        org = cursor.fetchone()
+        
+        if not org:
+            return {'success': False, 'error': 'Organization not found'}
+        
+        # Update session with new organization
+        session['organization_id'] = org_id
+        session['organization_name'] = org[1]
+        
+        return {'success': True, 'message': f'Switched to {org[1]}'}
+        
+    except Exception as e:
+        return {'success': False, 'error': str(e)}
 
 @app.route('/checkin/process', methods=['POST'])
 @require_login
@@ -7583,7 +7731,22 @@ def process_checkin():
             print("Error: No membership ID provided")
             return {'success': False, 'error': 'Membership ID is required'}
         
-        org_id = session.get('organization_id')
+        # Get organization_id - use member data for global admins, session for org admins
+        if is_global_superadmin():
+            # Global admin: get organization_id from member data
+            db = get_db()
+            cursor = db.cursor()
+            cursor.execute('SELECT organization_id FROM members WHERE membership_id = ?', (membership_id,))
+            member_result = cursor.fetchone()
+            if not member_result:
+                return {'success': False, 'error': 'Member not found'}
+            org_id = member_result[0]
+        else:
+            # Org admin: use session organization_id
+            org_id = session.get('organization_id')
+            if not org_id:
+                return {'success': False, 'error': 'Organization not found'}
+        
         print(f"Organization ID: {org_id}")
         print(f"Service type: {service_type}")
         print(f"Notes: {notes}")
@@ -7699,7 +7862,22 @@ def member_checkin_history(membership_id):
     try:
         db = get_db()
         cursor = db.cursor()
-        org_id = session.get('organization_id')
+        
+        # Get organization_id - use member data for global admins, session for org admins
+        if is_global_superadmin():
+            # Global admin: get organization_id from member data
+            cursor.execute('SELECT organization_id FROM members WHERE membership_id = ?', (membership_id,))
+            member_result = cursor.fetchone()
+            if not member_result:
+                flash('Member not found.', 'danger')
+                return redirect(url_for('members'))
+            org_id = member_result[0]
+        else:
+            # Org admin: use session organization_id
+            org_id = session.get('organization_id')
+            if not org_id:
+                flash('Organization not found.', 'danger')
+                return redirect(url_for('members'))
         
         # Get member details
         cursor.execute('''
@@ -7934,7 +8112,28 @@ def checkin_member_status(membership_id):
     try:
         db = get_db()
         cursor = db.cursor()
-        org_id = session.get('organization_id')
+        
+        # Get organization_id - use member data for global admins, session for org admins
+        if is_global_superadmin():
+            # Global admin: get organization_id from member data
+            # Normalize membership ID format (handle both MBR/0001 and MBR-0001)
+            normalized_id = membership_id.replace('/', '-')
+            cursor.execute('SELECT organization_id FROM members WHERE membership_id = ? OR membership_id = ?', (membership_id, normalized_id))
+            member_result = cursor.fetchone()
+            if not member_result:
+                return {
+                    'success': False, 
+                    'error': f'Member {membership_id} not found'
+                }
+            org_id = member_result[0]
+        else:
+            # Org admin: use session organization_id
+            org_id = session.get('organization_id')
+            if not org_id:
+                return {
+                    'success': False, 
+                    'error': 'Organization not found'
+                }
         
         # Normalize membership ID format (handle both MBR/0001 and MBR-0001)
         normalized_id = membership_id.replace('/', '-')
@@ -8092,7 +8291,22 @@ def checkin_process():
         # Normalize membership ID format
         membership_id = membership_id.replace('/', '-')
         
-        org_id = session.get('organization_id')
+        # Get organization_id - use member data for global admins, session for org admins
+        if is_global_superadmin():
+            # Global admin: get organization_id from member data
+            db = get_db()
+            cursor = db.cursor()
+            cursor.execute('SELECT organization_id FROM members WHERE membership_id = ?', (membership_id,))
+            member_result = cursor.fetchone()
+            if not member_result:
+                return {'success': False, 'error': 'Member not found'}
+            org_id = member_result[0]
+        else:
+            # Org admin: use session organization_id
+            org_id = session.get('organization_id')
+            if not org_id:
+                return {'success': False, 'error': 'Organization not found'}
+        
         admin_user_id = session.get('user_id')
         
         # Process the check-in
@@ -8136,7 +8350,21 @@ def checkin_checkout():
         # Normalize membership ID format
         membership_id = membership_id.replace('/', '-')
         
-        org_id = session.get('organization_id')
+        # Get organization_id - use member data for global admins, session for org admins
+        if is_global_superadmin():
+            # Global admin: get organization_id from member data
+            db = get_db()
+            cursor = db.cursor()
+            cursor.execute('SELECT organization_id FROM members WHERE membership_id = ?', (membership_id,))
+            member_result = cursor.fetchone()
+            if not member_result:
+                return {'success': False, 'error': 'Member not found'}
+            org_id = member_result[0]
+        else:
+            # Org admin: use session organization_id
+            org_id = session.get('organization_id')
+            if not org_id:
+                return {'success': False, 'error': 'Organization not found'}
         
         # Process the check-out
         success, result = process_member_checkout(membership_id, org_id, notes)
@@ -8164,7 +8392,24 @@ def checkin_checkout():
 def quick_checkout(membership_id):
     """Quick checkout for member history page"""
     try:
-        org_id = session.get('organization_id')
+        # Get organization_id - use member data for global admins, session for org admins
+        if is_global_superadmin():
+            # Global admin: get organization_id from member data
+            db = get_db()
+            cursor = db.cursor()
+            cursor.execute('SELECT organization_id FROM members WHERE membership_id = ?', (membership_id,))
+            member_result = cursor.fetchone()
+            if not member_result:
+                flash('Member not found.', 'danger')
+                return redirect(url_for('member_checkin_history', membership_id=membership_id))
+            org_id = member_result[0]
+        else:
+            # Org admin: use session organization_id
+            org_id = session.get('organization_id')
+            if not org_id:
+                flash('Organization not found.', 'danger')
+                return redirect(url_for('member_checkin_history', membership_id=membership_id))
+        
         success, result = process_member_checkout(membership_id, org_id)
         
         if success:
