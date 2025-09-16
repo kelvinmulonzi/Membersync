@@ -979,6 +979,11 @@ def calculate_expiration_date(membership_type):
 def send_email_notification(email, subject, message):
     """Send email notification"""
     try:
+        print(f"DEBUG: Attempting to send email to: {email}")
+        print(f"DEBUG: Email configuration - Server: {SMTP_SERVER}, Port: {SMTP_PORT}")
+        print(f"DEBUG: Email address: {EMAIL_ADDRESS}")
+        print(f"DEBUG: Email password length: {len(EMAIL_PASSWORD) if EMAIL_PASSWORD else 0}")
+        
         msg = MIMEMultipart()
         msg['From'] = EMAIL_ADDRESS
         msg['To'] = email
@@ -986,14 +991,23 @@ def send_email_notification(email, subject, message):
 
         msg.attach(MIMEText(message, 'html'))
 
+        print(f"DEBUG: Connecting to SMTP server...")
         server = smtplib.SMTP(SMTP_SERVER, SMTP_PORT)
+        server.set_debuglevel(1)  # Enable SMTP debugging
+        print(f"DEBUG: Starting TLS...")
         server.starttls()
+        print(f"DEBUG: Logging in to email server...")
         server.login(EMAIL_ADDRESS, EMAIL_PASSWORD)
+        print(f"DEBUG: Sending email...")
         server.send_message(msg)
+        print(f"DEBUG: Email sent successfully!")
         server.quit()
         return True
     except Exception as e:
-        print(f"Email error: {e}")
+        print(f"DEBUG: Email error details: {type(e).__name__}: {str(e)}")
+        print(f"DEBUG: Full error traceback:")
+        import traceback
+        traceback.print_exc()
         return False
 
 def send_sms_notification(phone, message):
@@ -1950,15 +1964,22 @@ def register():
             # Send welcome email
             email_error = False
             if email:
+                print(f"DEBUG: Email provided for member: {email}")
                 try:
+                    # Calculate expiration date for email
+                    expiration_date = calculate_expiration_date(membership_type)
+                    print(f"DEBUG: Calculated expiration date: {expiration_date}")
+                    
                     if prepaid_result and initial_prepaid_amount > 0:
                         # Send email with prepaid info
+                        print(f"DEBUG: Sending welcome email with prepaid info")
                         send_welcome_email_with_prepaid(
                             membership_id, name, email, membership_type,
                             expiration_date, initial_prepaid_amount, prepaid_result
                         )
                     else:
                         # Send standard welcome email
+                        print(f"DEBUG: Sending standard welcome email")
                         welcome_subject = f"🎉 Welcome to MemberSync! - {membership_id}"
                         exp_date = datetime.strptime(expiration_date, '%Y-%m-%d').strftime('%B %d, %Y')
 
@@ -1979,10 +2000,17 @@ def register():
                         </html>
                         """
 
-                        send_email_notification(email, welcome_subject, welcome_message)
+                        email_sent = send_email_notification(email, welcome_subject, welcome_message)
+                        print(f"DEBUG: Email sending result: {email_sent}")
+                        if not email_sent:
+                            email_error = True
+                            print(f"DEBUG: Email sending failed, setting email_error to True")
                 except Exception as email_err:
+                    print(f"DEBUG: Exception in email sending: {email_err}")
                     app.logger.error(f"Email sending error: {email_err}")
                     email_error = True
+            else:
+                print(f"DEBUG: No email provided for member, skipping email sending")
 
             # Build success message with warnings
             success_msg = f"Member registered successfully! Membership ID: {membership_id}"
